@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/infrastructure/auth/auth";
 import { app } from "@/infrastructure/composition";
+import { formatPriceChange } from "@/application/subscriptions/price-change-format";
 import { minorToMajorUnits } from "@/domain/value-objects/money";
 import { CancelButton } from "./cancel-button";
 import { billingCycleToForm, EditSubscriptionForm } from "./edit-subscription-form";
@@ -73,10 +74,7 @@ export default async function SubscriptionDetailPage({ params }: { params: Promi
           <ul className="mt-3 divide-y text-sm">
             {priceChanges.map((change) => (
               <li className="flex items-center justify-between py-2" key={change.id}>
-                <span>
-                  {minorToMajorUnits(change.oldAmountCents, change.currency).toFixed(2)} →{" "}
-                  {minorToMajorUnits(change.newAmountCents, change.currency).toFixed(2)} {change.currency}
-                </span>
+                <span>{formatPriceChange(change)}</span>
                 <span className="text-slate-500">{change.detectedAt.toISOString().slice(0, 10)}</span>
               </li>
             ))}

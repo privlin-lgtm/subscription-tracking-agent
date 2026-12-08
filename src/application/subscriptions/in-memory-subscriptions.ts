@@ -91,6 +91,7 @@ export class InMemorySubscriptions implements SubscriptionRepository {
       oldAmountCents: input.oldAmountCents,
       newAmountCents: input.newAmountCents,
       currency: input.currency,
+      oldCurrency: input.oldCurrency ?? null,
       sourceEmailId: input.sourceEmailId ?? null,
       detectedAt: new Date(),
     });

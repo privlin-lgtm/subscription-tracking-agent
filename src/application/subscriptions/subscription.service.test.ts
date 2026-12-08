@@ -71,6 +71,38 @@ describe("SubscriptionService persistence", () => {
     ]);
   });
 
+  it("records the old currency on the price-change row when a manual edit changes the currency", async () => {
+    const { svc } = service();
+    const created = await svc.create(USER_ID, {
+      vendor: "Spotify",
+      priceAmount: 10,
+      currency: "USD",
+      billingCycle: "monthly",
+    });
+
+    await svc.update(USER_ID, created.id, { priceAmount: 9, currency: "EUR" });
+
+    const detail = await svc.getDetail(USER_ID, created.id);
+    expect(detail.priceChanges).toEqual([
+      expect.objectContaining({ oldAmountCents: 1000, oldCurrency: "USD", newAmountCents: 900, currency: "EUR" }),
+    ]);
+  });
+
+  it("leaves the old currency empty on the price-change row when only the amount changes", async () => {
+    const { svc } = service();
+    const created = await svc.create(USER_ID, {
+      vendor: "Spotify",
+      priceAmount: 10,
+      currency: "USD",
+      billingCycle: "monthly",
+    });
+
+    await svc.update(USER_ID, created.id, { priceAmount: 12 });
+
+    const detail = await svc.getDetail(USER_ID, created.id);
+    expect(detail.priceChanges[0]?.oldCurrency).toBeNull();
+  });
+
   it("records RENEWED when the next renewal date changes", async () => {
     const { svc } = service();
     const created = await svc.create(USER_ID, {

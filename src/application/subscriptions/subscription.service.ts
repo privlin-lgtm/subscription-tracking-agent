@@ -7,6 +7,7 @@ import type {
   AuditRecord,
   AuditRepository,
   ExchangeRateRepository,
+  PriceChangeInput,
   PriceChangeRecord,
   ReviewRepository,
   SubscriptionEventInput,
@@ -172,7 +173,7 @@ export class SubscriptionService {
     const item = await this.get(userId, id);
     const data: SubscriptionUpdate = {};
     const events: SubscriptionEventInput[] = [];
-    let priceChange: { oldAmountCents: number; newAmountCents: number; currency: string } | undefined;
+    let priceChange: PriceChangeInput | undefined;
 
     if (input.vendor !== undefined) {
       const vendorRaw = input.vendor.trim();
@@ -203,6 +204,9 @@ export class SubscriptionService {
           oldAmountCents: item.priceAmountCents,
           newAmountCents: money.amountCents,
           currency: money.currency,
+          // The row has one `currency` for the new amount; without this the history would
+          // show the old amount in the new currency (10.00 USD -> 9.00 EUR read as 10.00 EUR).
+          oldCurrency: money.currency === item.priceCurrency ? null : item.priceCurrency,
         };
         events.push({
           eventType: EventType.PRICE_CHANGED,

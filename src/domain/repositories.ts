@@ -71,7 +71,10 @@ export type PriceChangeRecord = {
   subscriptionId: string;
   oldAmountCents: number;
   newAmountCents: number;
+  /** Currency of the new amount. */
   currency: string;
+  /** Currency of the old amount; null when the currency did not change. */
+  oldCurrency: string | null;
   detectedAt: Date;
   sourceEmailId: string | null;
 };
@@ -94,7 +97,10 @@ export type SubscriptionEventInput = {
 export type PriceChangeInput = {
   oldAmountCents: number;
   newAmountCents: number;
+  /** Currency of the new amount. */
   currency: string;
+  /** Currency of the old amount. Set only when it differs from `currency`. */
+  oldCurrency?: string | null;
   sourceEmailId?: string | null;
 };
 

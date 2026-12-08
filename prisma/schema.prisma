@@ -130,7 +130,8 @@ model PriceChange {
 
   oldAmountCents Int
   newAmountCents Int
-  currency       String
+  currency       String // currency of newAmountCents
+  oldCurrency    String? // currency of oldAmountCents; null = same as `currency`
 
   detectedAt    DateTime @default(now())
   sourceEmailId String?
