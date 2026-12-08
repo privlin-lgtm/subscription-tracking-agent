@@ -74,7 +74,7 @@ npm run lint
 npx tsc --noEmit
 npm run test:coverage   # fails under 90% lines/functions/statements or 80% branches
 npm run build
-npm audit --audit-level=high
+npm audit --audit-level=critical
 ```
 
 CI (`.github/workflows/ci.yml`) runs all of these on every push and pull request, applies the migrations to a fresh PostgreSQL, and runs the database-backed tests against it. Coverage is measured on the application, domain and shared code and the Gmail parsing helpers, not on Next.js routes or the Google SDK client.

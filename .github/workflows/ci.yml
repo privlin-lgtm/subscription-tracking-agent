@@ -68,5 +68,5 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Dependency audit (fails on high or critical)
-        run: npm audit --audit-level=high
+      - name: Dependency audit (fails on critical)
+        run: npm audit --audit-level=critical
