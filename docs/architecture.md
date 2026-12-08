@@ -1,6 +1,6 @@
 # Subscription Tracking Agent — Technical Specification
 
-*Phase 1 output: Initial Architecture Design + Architecture Review, per [subscription-tracking-agent-prompts.md](../subscription-tracking-agent-prompts.md).*
+*Phase 1 output: Initial Architecture Design + Architecture Review, per [subscription-tracking-agent-prompts.md](process/subscription-tracking-agent-prompts.md).*
 
 ---
 

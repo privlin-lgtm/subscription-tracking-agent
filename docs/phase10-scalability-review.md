@@ -1,6 +1,6 @@
 # Phase 10 — Scalability Review
 
-*Phase 10 output (tool: Claude), per [subscription-tracking-agent-prompts.md](../subscription-tracking-agent-prompts.md). Assumes 10,000 users. Reviews architecture, reliability, scaling strategy, database load, Gmail API quotas, cost model, and background processing design, and identifies launch blockers with proposed solutions — two of which are fixed in this pass, the rest requiring an infrastructure/ops decision this review can flag but not make unilaterally.*
+*Phase 10 output (tool: Claude), per [subscription-tracking-agent-prompts.md](process/subscription-tracking-agent-prompts.md). Assumes 10,000 users. Reviews architecture, reliability, scaling strategy, database load, Gmail API quotas, cost model, and background processing design, and identifies launch blockers with proposed solutions — two of which are fixed in this pass, the rest requiring an infrastructure/ops decision this review can flag but not make unilaterally.*
 
 ---
 

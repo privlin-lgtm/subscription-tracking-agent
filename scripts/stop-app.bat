@@ -1,5 +1,6 @@
 @echo off
-cd /d "%~dp0"
+rem This file lives in scripts\; everything below runs from the repo root, one level up.
+cd /d "%~dp0.."
 echo Stopping the Postgres container...
 docker compose down
 echo.

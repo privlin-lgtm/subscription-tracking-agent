@@ -1,6 +1,6 @@
 # Phase 8 — Security Review
 
-*Phase 8 "Security Review" output (tool: Claude), per [subscription-tracking-agent-prompts.md](../subscription-tracking-agent-prompts.md). Evaluates the implemented system — OAuth, credential storage, prompt injection exposure, sensitive data handling, logging, and retention — against the actual code, not the design intent alone.*
+*Phase 8 "Security Review" output (tool: Claude), per [subscription-tracking-agent-prompts.md](process/subscription-tracking-agent-prompts.md). Evaluates the implemented system — OAuth, credential storage, prompt injection exposure, sensitive data handling, logging, and retention — against the actual code, not the design intent alone.*
 
 > Companion doc: [docs/phase8-prompt-injection-testing.md](phase8-prompt-injection-testing.md) covers the "Prompt Injection Testing" half of this phase — concrete malicious-email examples and the defense each one exercises.
 

@@ -1,6 +1,6 @@
 # Phase 5 — Subscription Detection Agent: Validation
 
-*Phase 5 validation-phase output, per [subscription-tracking-agent-prompts.md](../subscription-tracking-agent-prompts.md). Reviews the design in [docs/phase5-extraction-design.md](phase5-extraction-design.md) against its actual implementation in [src/application](../src/application) and [src/infrastructure/llm](../src/infrastructure/llm), exercised by [subscription-pipeline.service.test.ts](../src/application/subscriptions/subscription-pipeline.service.test.ts).*
+*Phase 5 validation-phase output, per [subscription-tracking-agent-prompts.md](process/subscription-tracking-agent-prompts.md). Reviews the design in [docs/phase5-extraction-design.md](phase5-extraction-design.md) against its actual implementation in [src/application](../src/application) and [src/infrastructure/llm](../src/infrastructure/llm), exercised by [subscription-pipeline.service.test.ts](../src/application/subscriptions/subscription-pipeline.service.test.ts).*
 
 ---
 
