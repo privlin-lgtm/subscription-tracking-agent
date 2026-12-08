@@ -12,7 +12,7 @@ Node 22. `npm run build` needs `DATABASE_URL` and `AUTH_SECRET` set; dummy value
 | Install | `npm ci` | `added 715 packages`, then `prisma generate` runs (postinstall), exit 0 |
 | Lint | `npm run lint` | prints `eslint .` and nothing else, exit 0 |
 | Typecheck | `npx tsc --noEmit` | prints nothing, exit 0 |
-| Test | `npm run test:coverage` | `Test Files  43 passed \| 1 skipped (44)`, `Tests  405 passed \| 7 skipped (412)`, about 97% lines, no threshold error |
+| Test | `npm run test:coverage` | `Test Files  43 passed \| 1 skipped (44)`, `Tests  405 passed (405)`, about 97% lines, no threshold error |
 | Build | `npm run build` | `✓ Compiled successfully`, then the route table, exit 0 |
 | Audit | `npm audit --audit-level=critical` | exit 0; `8 moderate severity vulnerabilities` is the known state, 0 high, 0 critical |
 
