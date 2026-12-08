@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import { ZodError } from "zod";
 import { auth } from "@/infrastructure/auth/auth";
-import { DomainError } from "@/domain/errors";
+import { DomainError, RateLimitedError } from "@/domain/errors";
 
 export async function requireUserId(): Promise<string | NextResponse> {
   const session = await auth();
@@ -13,6 +13,12 @@ export async function requireUserId(): Promise<string | NextResponse> {
 }
 
 export function jsonError(error: unknown): NextResponse {
+  if (error instanceof RateLimitedError) {
+    return NextResponse.json(
+      { error: error.message, code: error.code },
+      { status: 429, headers: { "Retry-After": String(error.retryAfterSeconds) } },
+    );
+  }
   if (error instanceof DomainError) {
     const status =
       error.code === "NOT_FOUND"

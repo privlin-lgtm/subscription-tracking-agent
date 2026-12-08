@@ -55,6 +55,13 @@ async function run(): Promise<void> {
 
   cron.schedule("0 4 * * *", () => runJob("audit log purge", () => app.alertJobs.purgeOldAuditLogs()));
 
+  // Sign-in/registration attempt counters are only read within their window (an hour at
+  // most); a day-old row is long dead. Without this the table would keep one row per email
+  // or IP address ever seen.
+  cron.schedule("15 4 * * *", () =>
+    runJob("rate limit purge", () => app.rateLimiter.purgeExpired(24 * 60 * 60)),
+  );
+
   // Once a day, plus once at startup so a fresh install has rates without waiting a day.
   // Frankfurter publishes daily reference rates, so more often than this gains nothing.
   const refreshFxRates = () =>

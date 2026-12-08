@@ -17,10 +17,12 @@ export default defineConfig({
         "src/infrastructure/gmail/oauth-state.ts",
         "src/infrastructure/gmail/rate-limit.ts",
         "src/infrastructure/gmail/pkce.ts",
+        "src/infrastructure/http/client-ip.ts",
       ],
       exclude: [
         "src/**/*.test.ts",
         "src/test/**",
+        "src/application/auth/rate-limiter.contract.ts",
         "src/application/subscriptions/pipeline.fixtures.ts",
         "src/application/subscriptions/in-memory-subscriptions.ts",
         "src/application/fx/in-memory-fx.ts",

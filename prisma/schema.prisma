@@ -181,17 +181,17 @@ model ReviewDecision {
 }
 
 model Notification {
-  id             String              @id @default(cuid())
+  id             String             @id @default(cuid())
   userId         String
-  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   subscriptionId String?
-  subscription   Subscription?       @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  subscription   Subscription?      @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
   type           NotificationType
   title          String
   body           String
-  status         NotificationStatus  @default(UNREAD)
+  status         NotificationStatus @default(UNREAD)
   idempotencyKey String
-  createdAt      DateTime            @default(now())
+  createdAt      DateTime           @default(now())
 
   @@unique([userId, idempotencyKey])
   @@index([userId, status, createdAt])
@@ -232,4 +232,15 @@ model ExchangeRate {
   fetchedAt     DateTime @default(now())
 
   @@unique([baseCurrency, quoteCurrency])
+}
+
+// Sign-in and registration attempt counters (fixed window), written by PrismaRateLimiter.
+// `key` is a SHA-256 of what is being limited ("login:email:<email>", "login:ip:<address>",
+// "register:ip:<address>"), so mistyped emails and IP addresses are not stored readable.
+model RateLimitBucket {
+  key         String   @id
+  count       Int
+  windowStart DateTime @db.Timestamptz(3)
+
+  @@index([windowStart])
 }

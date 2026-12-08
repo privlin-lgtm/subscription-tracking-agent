@@ -5,6 +5,16 @@ vi.mock("@/infrastructure/auth/auth", () => ({ auth: vi.fn() }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
 const { jsonError } = await import("@/infrastructure/http/api");
+const { RateLimitedError } = await import("@/domain/errors");
+
+describe("jsonError with a rate-limit error", () => {
+  it("answers 429 and tells the client when to retry", async () => {
+    const response = jsonError(new RateLimitedError(42));
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("42");
+    expect(await response.json()).toEqual({ error: "Too many attempts. Try again later.", code: "RATE_LIMITED" });
+  });
+});
 
 describe("jsonError with zod validation errors", () => {
   it("maps a ZodError to a 400 with the first issue's message", async () => {

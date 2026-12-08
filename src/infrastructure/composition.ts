@@ -6,6 +6,7 @@ import { RegisterService } from "@/application/auth/register.service";
 import { ReviewService, SubscriptionService } from "@/application/subscriptions/subscription.service";
 import { SubscriptionPipelineService } from "@/application/subscriptions/subscription-pipeline.service";
 import { GmailSyncService } from "@/application/gmail/gmail-sync.service";
+import { PrismaRateLimiter } from "@/infrastructure/auth/prisma-rate-limiter";
 import { AesGcmTokenEncryptor } from "@/infrastructure/crypto/token-encryption";
 import {
   PrismaAuditRepository,
@@ -43,6 +44,7 @@ export function createApp() {
   const gmail = new GoogleGmailClient();
   const extractor = new OpenAiCompatibleExtractor();
   const locks = new PostgresAdvisoryLock();
+  const rateLimiter = new PrismaRateLimiter();
   const exchangeRates = new PrismaExchangeRateRepository();
   const displayCurrency = new DisplayCurrencyService(
     new PrismaUserPreferencesRepository(),
@@ -72,7 +74,8 @@ export function createApp() {
     snapshots,
     encryptor,
     locks,
-    registerService: new RegisterService(users),
+    rateLimiter,
+    registerService: new RegisterService(users, rateLimiter),
     displayCurrency,
     subscriptionService: new SubscriptionService(subscriptions, audit, {
       rates: exchangeRates,
