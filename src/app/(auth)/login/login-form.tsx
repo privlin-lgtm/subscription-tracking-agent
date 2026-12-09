@@ -24,7 +24,11 @@ export default function LoginForm() {
     });
     setPending(false);
     if (result?.error) {
-      setError("Invalid email or password");
+      setError(
+        result.code === "rate_limited"
+          ? "Too many sign-in attempts. Try again later."
+          : "Invalid email or password",
+      );
       return;
     }
     router.push(params.get("callbackUrl") || "/dashboard");

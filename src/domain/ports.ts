@@ -61,6 +61,15 @@ export interface JobLock {
   withUserLock<T>(userId: string, fn: () => Promise<T>): Promise<T | null>;
 }
 
+export type AttemptLimit = { limit: number; windowSeconds: number };
+
+export type RateLimitDecision = { allowed: boolean; retryAfterSeconds: number };
+
+export interface RateLimiter {
+  consume(key: string, limit: number, windowSeconds: number): Promise<RateLimitDecision>;
+  reset(key: string): Promise<void>;
+}
+
 export type Actor = "system" | "user";
 
 /**

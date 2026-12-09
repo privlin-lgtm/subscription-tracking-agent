@@ -72,6 +72,7 @@ export type PriceChangeRecord = {
   oldAmountCents: number;
   newAmountCents: number;
   currency: string;
+  oldCurrency: string | null;
   detectedAt: Date;
   sourceEmailId: string | null;
 };
@@ -95,6 +96,7 @@ export type PriceChangeInput = {
   oldAmountCents: number;
   newAmountCents: number;
   currency: string;
+  oldCurrency?: string | null;
   sourceEmailId?: string | null;
 };
 

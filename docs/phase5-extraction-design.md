@@ -1,6 +1,6 @@
 # Phase 5 — Subscription Detection Agent: Design
 
-*Phase 5 design-phase output, per [subscription-tracking-agent-prompts.md](../subscription-tracking-agent-prompts.md). Documents the extraction agent contract already implemented in [src/application/extraction](../src/application/extraction), [src/infrastructure/llm](../src/infrastructure/llm), and [src/application/subscriptions](../src/application/subscriptions).*
+*Phase 5 design-phase output, per [subscription-tracking-agent-prompts.md](process/subscription-tracking-agent-prompts.md). Documents the extraction agent contract already implemented in [src/application/extraction](../src/application/extraction), [src/infrastructure/llm](../src/infrastructure/llm), and [src/application/subscriptions](../src/application/subscriptions).*
 
 ---
 

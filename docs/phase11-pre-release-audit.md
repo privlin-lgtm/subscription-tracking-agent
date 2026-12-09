@@ -1,6 +1,6 @@
 # Phase 11 — Pre-Release Audit
 
-*Phase 11 output (tool: Claude — Pre-Release Audit), per [subscription-tracking-agent-prompts.md](../subscription-tracking-agent-prompts.md), acting as a CTO preparing this product for production release. Synthesizes Phases 1–10 rather than re-deriving them, and adds independent coverage of the three areas none of the prior phases directly owned: monitoring, alerting (operational, not the product's own renewal alerts), and disaster recovery — plus one compliance gap this pass found and closed.*
+*Phase 11 output (tool: Claude — Pre-Release Audit), per [subscription-tracking-agent-prompts.md](process/subscription-tracking-agent-prompts.md), acting as a CTO preparing this product for production release. Synthesizes Phases 1–10 rather than re-deriving them, and adds independent coverage of the three areas none of the prior phases directly owned: monitoring, alerting (operational, not the product's own renewal alerts), and disaster recovery — plus one compliance gap this pass found and closed.*
 
 ---
 

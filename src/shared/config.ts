@@ -22,6 +22,7 @@ export const appConfig = {
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
   gmailRedirectUri:
     process.env.GMAIL_OAUTH_REDIRECT_URI ?? "http://localhost:3000/api/gmail/callback",
+  trustedProxyHops: Math.max(0, Math.floor(numberEnv("TRUSTED_PROXY_HOPS", 1))),
   tokenEncryptionKey: process.env.TOKEN_ENCRYPTION_KEY ?? "",
   llm: {
     baseUrl: process.env.LLM_BASE_URL ?? "https://api.openai.com/v1",

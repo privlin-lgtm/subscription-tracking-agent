@@ -55,6 +55,10 @@ async function run(): Promise<void> {
 
   cron.schedule("0 4 * * *", () => runJob("audit log purge", () => app.alertJobs.purgeOldAuditLogs()));
 
+  cron.schedule("15 4 * * *", () =>
+    runJob("rate limit purge", () => app.rateLimiter.purgeExpired(24 * 60 * 60)),
+  );
+
   // Once a day, plus once at startup so a fresh install has rates without waiting a day.
   // Frankfurter publishes daily reference rates, so more often than this gains nothing.
   const refreshFxRates = () =>

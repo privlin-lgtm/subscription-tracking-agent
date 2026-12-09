@@ -32,6 +32,15 @@ export class ValidationError extends DomainError {
   }
 }
 
+export class RateLimitedError extends DomainError {
+  readonly retryAfterSeconds: number;
+
+  constructor(retryAfterSeconds: number, message = "Too many attempts. Try again later.") {
+    super("RATE_LIMITED", message);
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
+
 export class GmailAuthError extends DomainError {
   constructor(message = "Gmail authorization is invalid or revoked") {
     super("GMAIL_AUTH", message);

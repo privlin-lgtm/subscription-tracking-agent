@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import { ZodError } from "zod";
 import { auth } from "@/infrastructure/auth/auth";
-import { DomainError } from "@/domain/errors";
+import { DomainError, RateLimitedError } from "@/domain/errors";
 
 export async function requireUserId(): Promise<string | NextResponse> {
   const session = await auth();
@@ -23,10 +23,11 @@ export function jsonError(error: unknown): NextResponse {
             ? 403
             : error.code === "GMAIL_AUTH"
               ? 401
-              : error.code === "GMAIL_RATE_LIMIT"
+              : error.code === "GMAIL_RATE_LIMIT" || error.code === "RATE_LIMITED"
                 ? 429
                 : 400;
-    return NextResponse.json({ error: error.message, code: error.code }, { status });
+    const headers = error instanceof RateLimitedError ? { "Retry-After": String(error.retryAfterSeconds) } : undefined;
+    return NextResponse.json({ error: error.message, code: error.code }, { status, headers });
   }
   if (error instanceof ZodError) {
     return NextResponse.json({ error: error.issues[0]?.message ?? "Invalid request" }, { status: 400 });

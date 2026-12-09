@@ -1,6 +1,6 @@
 # Phase 8 — Security Review
 
-*Phase 8 "Security Review" output (tool: Claude), per [subscription-tracking-agent-prompts.md](../subscription-tracking-agent-prompts.md). Evaluates the implemented system — OAuth, credential storage, prompt injection exposure, sensitive data handling, logging, and retention — against the actual code, not the design intent alone.*
+*Phase 8 "Security Review" output (tool: Claude), per [subscription-tracking-agent-prompts.md](process/subscription-tracking-agent-prompts.md). Evaluates the implemented system — OAuth, credential storage, prompt injection exposure, sensitive data handling, logging, and retention — against the actual code, not the design intent alone.*
 
 > Companion doc: [docs/phase8-prompt-injection-testing.md](phase8-prompt-injection-testing.md) covers the "Prompt Injection Testing" half of this phase — concrete malicious-email examples and the defense each one exercises.
 
@@ -19,6 +19,7 @@
 | S7 | Credential storage (bcrypt passwords, AES-256-GCM refresh tokens) | Stored credentials | Info | Reviewed, no issue |
 | S8 | Data retention (snapshot TTL, audit TTL, permanent event/price history by design) | Data retention | Info | Reviewed, no issue |
 | S9 | API error response bodies (DomainError/ZodError messages) | Sensitive data exposure | Low | Reviewed, low residual risk |
+| S10 | Sign-in and registration had no attempt limit; unknown emails answered faster than known ones (added 2026-12-08, from the 6 Dec code-health review) | Stored credentials / online guessing | **High** | **Fixed**; registration still says when an email is taken (accepted, bounded by the limit) |
 
 ---
 
@@ -76,6 +77,24 @@ Consistent with the Phase 6 decisions: `EmailSnapshot` TTL + purge (raw email co
 `DomainError` messages are developer-authored strings (e.g. `"Subscription not found"`), safe to return. `ZodError` responses return `error.issues[0]?.message`, which is normally a schema-shape description ("Expected string, received number") rather than the offending value — low risk, but zod issue messages can occasionally embed a literal value for certain refinement failures, so this is noted as a small residual exposure rather than a confirmed zero-risk path. Not treated as actionable on its own: no route in this codebase currently validates anything sensitive enough (passwords, tokens) through a zod schema that reaches this response path.
 
 ---
+
+## S10 — No attempt limit on sign-in or registration (added 2026-12-08)
+
+Found by the 6 December 2026 code-health review, not by the original Phase 8 pass.
+
+- **Before:** the credentials `authorize` callback checked the password with bcrypt and nothing else: no attempt counter, no delay. `POST /api/auth/register` had no limit either. `authorize` returned straight away for an email with no account (no bcrypt), so response time showed which emails exist. This app holds read access to users' Gmail, so online password guessing is the main attack.
+- **Fix:**
+  - Sign-in attempts are counted in Postgres (`RateLimitBucket`, fixed window): 5 per email and 20 per IP address per 15 minutes (`LOGIN_LIMITS` in `src/application/auth/credentials-login.service.ts`). Every attempt is counted before the password check, in one SQL statement, so parallel guesses cannot slip past. The IP counter is checked first: an attempt it refuses does not count against the email and does not touch the user table, so one address cannot lock out more accounts than its own allowance covers. Past the limit the attempt is refused without checking the password, and the sign-in form says "too many attempts". A successful sign-in clears that email's count.
+  - Registration is limited to 5 attempts per IP address per hour (`REGISTER_LIMIT`); past that the route answers `429` with `Retry-After`.
+  - An email with no account, or a Google-only account with no password, is compared against a stand-in bcrypt hash of the same cost, so it takes as long as a wrong password.
+  - Counter keys are stored as HMAC-SHA-256 under `AUTH_SECRET`, so a database dump alone cannot confirm which emails or addresses were tried. The worker deletes counters older than a day.
+  - Two registrations for the same new email at the same moment now give one `201` and one `409` (the second used to be a `500`).
+- **Accepted, not fixed:**
+  - Registration still answers "An account with that email already exists". Hiding that needs an email channel (confirm the address out of band), and the app sends no email. The 5-per-hour limit bounds how fast one address can test emails.
+  - Anyone can lock a known email out of password sign-in for 15 minutes by failing 5 times. Google sign-in is not affected. This is the usual cost of a per-email limit.
+  - The IP address is read from `X-Forwarded-For`, counting `TRUSTED_PROXY_HOPS` entries from the right (default 1: the entry the one proxy in front of the app appended). Anything a client puts in the header sits to the left of that and is ignored, and `X-Real-IP` is not read. With no proxy the header is client-controlled, so set `TRUSTED_PROXY_HOPS=0`: all callers then share one bucket ("unknown") and the per-email limit is what protects accounts. A wrong hop count either trusts a forged entry or puts every caller in one bucket.
+  - Google sign-in is not limited here; Google applies its own controls.
+- **Tests:** `credentials-login.service.test.ts`, `register.service.test.ts`, `in-memory-rate-limiter.test.ts`, `auth.test.ts`, `app/api/auth/register/route.test.ts`, and `prisma-rate-limiter.db.test.ts` (the same contract against a real Postgres, run in CI).
 
 ## Summary
 

@@ -1,6 +1,6 @@
 # Phase 9 — Engineering Review
 
-*Phase 9 output (tool: Claude), per [subscription-tracking-agent-prompts.md](../subscription-tracking-agent-prompts.md), acting as a principal engineer. Reviews the codebase as a whole — maintainability, performance, security, reliability, test coverage, architecture alignment — as of the fixes landed in Phases 5–8, and adds its own independent pass rather than re-summarizing those.*
+*Phase 9 output (tool: Claude), per [subscription-tracking-agent-prompts.md](process/subscription-tracking-agent-prompts.md), acting as a principal engineer. Reviews the codebase as a whole — maintainability, performance, security, reliability, test coverage, architecture alignment — as of the fixes landed in Phases 5–8, and adds its own independent pass rather than re-summarizing those.*
 
 ---
 
@@ -31,7 +31,7 @@ None of M1–M3 changed observable behavior for any already-passing case (confir
 
 ## 5. Test Coverage
 
-Current numbers (`npm run test:coverage`, application/domain/shared/Gmail-parse scope, matching the exclusions documented in the [Phase 7 decisions](../README.md#phase-7-decisions)):
+Current numbers (`npm run test:coverage`, application/domain/shared/Gmail-parse scope, matching the exclusions documented in the [Phase 7 decisions](history.md#phase-7-decisions)):
 
 | Metric | Coverage |
 |---|---|

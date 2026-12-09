@@ -131,6 +131,7 @@ model PriceChange {
   oldAmountCents Int
   newAmountCents Int
   currency       String
+  oldCurrency    String? // null = same as `currency`
 
   detectedAt    DateTime @default(now())
   sourceEmailId String?
@@ -180,17 +181,17 @@ model ReviewDecision {
 }
 
 model Notification {
-  id             String              @id @default(cuid())
+  id             String             @id @default(cuid())
   userId         String
-  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   subscriptionId String?
-  subscription   Subscription?       @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  subscription   Subscription?      @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
   type           NotificationType
   title          String
   body           String
-  status         NotificationStatus  @default(UNREAD)
+  status         NotificationStatus @default(UNREAD)
   idempotencyKey String
-  createdAt      DateTime            @default(now())
+  createdAt      DateTime           @default(now())
 
   @@unique([userId, idempotencyKey])
   @@index([userId, status, createdAt])
@@ -231,4 +232,10 @@ model ExchangeRate {
   fetchedAt     DateTime @default(now())
 
   @@unique([baseCurrency, quoteCurrency])
+}
+
+model RateLimitBucket {
+  key         String   @id
+  count       Int
+  windowStart DateTime @db.Timestamptz(3)
 }

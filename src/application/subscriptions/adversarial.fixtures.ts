@@ -2,7 +2,7 @@ import type { BillingCycle } from "@prisma/client";
 import type { ExtractionResult, GmailMessage } from "@/domain/ports";
 
 /**
- * Phase 7 "Adversarial Testing" (tool: Claude), per subscription-tracking-agent-prompts.md.
+ * Phase 7 "Adversarial Testing" (tool: Claude), per docs/process/subscription-tracking-agent-prompts.md.
  *
  * 100 difficult email examples across the six categories the prompt names — ambiguous
  * invoices, trial subscriptions, international currencies, mixed languages, changed pricing

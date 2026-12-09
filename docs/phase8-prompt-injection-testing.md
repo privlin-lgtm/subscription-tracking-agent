@@ -1,6 +1,6 @@
 # Phase 8 — Prompt Injection Testing
 
-*Phase 8 "Prompt Injection Testing" output (tool: Claude), per [subscription-tracking-agent-prompts.md](../subscription-tracking-agent-prompts.md). Malicious email examples designed to manipulate the extraction process, and the defense each one exercises.*
+*Phase 8 "Prompt Injection Testing" output (tool: Claude), per [subscription-tracking-agent-prompts.md](process/subscription-tracking-agent-prompts.md). Malicious email examples designed to manipulate the extraction process, and the defense each one exercises.*
 
 **Scope note:** there's no live LLM in this environment, so this doc can't grade whether a real model actually resists any given jailbreak wording — that depends on the specific model and changes over time. What it *can* do, and does, is verify the **mechanical, model-independent defenses**: what the system feeds the model, what capabilities the model is given, and — most importantly — what a *successfully compromised* extraction is still unable to do once it reaches the deterministic pipeline. That last layer is the one that matters most: assume the attacker eventually gets some malicious extraction output past the model, and check what happens next.
 
