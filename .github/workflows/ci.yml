@@ -33,7 +33,6 @@ jobs:
           --health-retries 10
 
     env:
-      # Throwaway values for the job's own database and for `next build`; nothing real.
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/subscription_tracker_ci
       TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/subscription_tracker_ci
       AUTH_SECRET: ci-only-not-a-real-secret-0123456789abcdef
@@ -55,6 +54,9 @@ jobs:
 
       - name: Apply migrations to a fresh database
         run: npx prisma migrate deploy
+
+      - name: Schema matches the migrations
+        run: npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
 
       - name: Lint
         run: npm run lint

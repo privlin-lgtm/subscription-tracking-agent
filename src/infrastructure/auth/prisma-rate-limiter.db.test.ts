@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { describeRateLimiterContract } from "@/test/rate-limiter.contract";
 
@@ -12,7 +13,7 @@ describe.skipIf(!url)("PrismaRateLimiter (Postgres)", async () => {
   process.env.DATABASE_URL = url;
   const { prisma } = await import("@/infrastructure/db/prisma");
   const { PrismaRateLimiter } = await import("@/infrastructure/auth/prisma-rate-limiter");
-  const limiter = new PrismaRateLimiter();
+  const limiter = new PrismaRateLimiter("test-secret");
 
   // The limiter reads Postgres's clock, so "time passing" is moving every window back.
   async function advanceSeconds(seconds: number) {
@@ -30,6 +31,14 @@ describe.skipIf(!url)("PrismaRateLimiter (Postgres)", async () => {
   });
 
   describeRateLimiterContract(async () => ({ limiter, advanceSeconds }));
+
+  it("stores keys so that a guessed email cannot be confirmed without the secret", async () => {
+    await limiter.consume("login:email:paul@example.com", 5, 60);
+    const rows = await prisma.rateLimitBucket.findMany();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.key).not.toContain("paul");
+    expect(rows[0]?.key).not.toBe(createHash("sha256").update("login:email:paul@example.com").digest("hex"));
+  });
 
   it("purgeExpired removes only windows older than the given age", async () => {
     await limiter.consume("old", 5, 60);

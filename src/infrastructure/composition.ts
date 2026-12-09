@@ -45,7 +45,7 @@ export function createApp() {
   const gmail = new GoogleGmailClient();
   const extractor = new OpenAiCompatibleExtractor();
   const locks = new PostgresAdvisoryLock();
-  const rateLimiter = new PrismaRateLimiter();
+  const rateLimiter = new PrismaRateLimiter(appConfig.authSecret);
   const exchangeRates = new PrismaExchangeRateRepository();
   const displayCurrency = new DisplayCurrencyService(
     new PrismaUserPreferencesRepository(),

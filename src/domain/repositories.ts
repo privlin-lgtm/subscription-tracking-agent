@@ -72,7 +72,6 @@ export type PriceChangeRecord = {
   oldAmountCents: number;
   newAmountCents: number;
   currency: string;
-  // Currency of oldAmountCents; null when it is the same as `currency`.
   oldCurrency: string | null;
   detectedAt: Date;
   sourceEmailId: string | null;

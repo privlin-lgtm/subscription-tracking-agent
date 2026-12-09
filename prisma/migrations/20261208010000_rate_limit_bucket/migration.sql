@@ -1,4 +1,3 @@
--- Sign-in and registration attempt counters (fixed window per key).
 CREATE TABLE "RateLimitBucket" (
     "key" TEXT NOT NULL,
     "count" INTEGER NOT NULL,

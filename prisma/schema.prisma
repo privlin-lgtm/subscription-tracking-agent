@@ -130,8 +130,8 @@ model PriceChange {
 
   oldAmountCents Int
   newAmountCents Int
-  currency       String // currency of newAmountCents
-  oldCurrency    String? // currency of oldAmountCents; null = same as `currency`
+  currency       String
+  oldCurrency    String? // null = same as `currency`
 
   detectedAt    DateTime @default(now())
   sourceEmailId String?
@@ -234,9 +234,6 @@ model ExchangeRate {
   @@unique([baseCurrency, quoteCurrency])
 }
 
-// Sign-in and registration attempt counters (fixed window), written by PrismaRateLimiter.
-// `key` is a SHA-256 of what is being limited ("login:email:<email>", "login:ip:<address>",
-// "register:ip:<address>"), so mistyped emails and IP addresses are not stored readable.
 model RateLimitBucket {
   key         String   @id
   count       Int

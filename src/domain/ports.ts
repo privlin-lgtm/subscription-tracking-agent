@@ -65,8 +65,6 @@ export type AttemptLimit = { limit: number; windowSeconds: number };
 
 export type RateLimitDecision = { allowed: boolean; retryAfterSeconds: number };
 
-// Fixed window: it starts at a key's first attempt, and the count restarts at 1 on the
-// first attempt after it ends. consume() counts the attempt before deciding.
 export interface RateLimiter {
   consume(key: string, limit: number, windowSeconds: number): Promise<RateLimitDecision>;
   reset(key: string): Promise<void>;

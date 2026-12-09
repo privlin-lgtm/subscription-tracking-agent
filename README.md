@@ -77,16 +77,16 @@ npm run build
 npm audit --audit-level=critical
 ```
 
-CI (`.github/workflows/ci.yml`) runs all of these on every push and pull request, applies the migrations to a fresh PostgreSQL, and runs the database-backed tests against it. Coverage is measured on the application, domain and shared code and the Gmail parsing helpers, not on Next.js routes or the Google SDK client.
+CI (`.github/workflows/ci.yml`) runs all of these on every pull request and every push to `master`, applies the migrations to a fresh PostgreSQL, checks that the schema matches them, and runs the database-backed tests against it. Coverage is measured on the application, domain and shared code and the Gmail parsing helpers, not on Next.js routes or the Google SDK client.
 
-To run the database-backed tests locally, point `TEST_DATABASE_URL` at a migrated scratch database (the tests empty its `RateLimitBucket` table).
+To run the database-backed tests locally, point `TEST_DATABASE_URL` at a migrated scratch database (the tests empty its `RateLimitBucket` table and add and remove one user).
 
 ## Security and privacy
 
 - Gmail access is read-only, with PKCE and signed, expiring state on the OAuth flow. Refresh tokens are encrypted at rest (AES-256-GCM) under their own key.
 - Every query is scoped to the signed-in user.
 - Email bodies are treated as untrusted data: the model gets no tools and can take no actions, and cancelling an existing subscription needs both model confidence and a known sender domain.
-- Password sign-in is limited to 5 attempts per email and 20 per IP address per 15 minutes; registration to 5 per IP address per hour.
+- Password sign-in is limited to 5 attempts per email and 20 per IP address per 15 minutes; registration to 5 per IP address per hour. Set `TRUSTED_PROXY_HOPS` to the number of reverse proxies in front of the app (default 1, 0 for none) so the IP address is read from the right place.
 - Stored email snapshots and audit logs expire (30 and 180 days by default).
 
 The full risk matrix, including what was accepted and why, is in [docs/phase8-security-review.md](docs/phase8-security-review.md). A draft privacy policy, not yet legally reviewed, is in [docs/privacy-policy.md](docs/privacy-policy.md).

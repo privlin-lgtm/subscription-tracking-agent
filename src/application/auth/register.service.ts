@@ -6,8 +6,6 @@ import type { UserRepository } from "@/domain/repositories";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// Registration still answers "already exists" (no email channel to confirm an address out
-// of band), so this limit is what bounds probing for accounts. docs/phase8-security-review.md, S10.
 export const REGISTER_LIMIT: AttemptLimit = { limit: 5, windowSeconds: 60 * 60 };
 
 export class RegisterService {

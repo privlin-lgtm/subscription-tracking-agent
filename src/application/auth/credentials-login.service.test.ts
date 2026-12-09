@@ -22,14 +22,19 @@ function setup(stored: StoredUser[] = [{ id: "user_1", email: "paul@example.com"
     // The cost-12 stand-in hash is skipped here for speed and checked for real in its own test.
     return hash === PASSWORD_HASH ? bcrypt.compare(password, hash) : false;
   };
+  const lookups: string[] = [];
   const users = {
-    findByEmail: async (email: string) => stored.find((user) => user.email === email) ?? null,
+    findByEmail: async (email: string) => {
+      lookups.push(email);
+      return stored.find((user) => user.email === email) ?? null;
+    },
   };
   const limiter = new InMemoryRateLimiter({ now: () => new Date(now) });
   const service = new CredentialsLoginService(users, limiter, compare);
   return {
     service,
     compared,
+    lookups,
     // A different IP each time, so only the per-email limit can be what trips.
     failUntilEmailLocked: async (email = "paul@example.com") => {
       for (let attempt = 0; attempt < LOGIN_LIMITS.perEmail.limit; attempt += 1) {
@@ -119,6 +124,19 @@ describe("CredentialsLoginService", () => {
     await expect(
       service.authenticate({ email: "paul@example.com", password: PASSWORD, ip: "6.6.6.6" }),
     ).rejects.toBeInstanceOf(RateLimitedError);
+    expect(await service.authenticate({ email: "paul@example.com", password: PASSWORD, ip: "7.7.7.7" })).not.toBeNull();
+  });
+
+  it("does not count attempts the IP limit refused against the email, or look the user up", async () => {
+    const { service, lookups } = setup();
+    for (let attempt = 0; attempt < LOGIN_LIMITS.perIp.limit; attempt += 1) {
+      await service.authenticate({ email: `guess${attempt}@example.com`, password: "wrong", ip: "6.6.6.6" });
+    }
+    const before = lookups.length;
+    for (let attempt = 0; attempt < LOGIN_LIMITS.perEmail.limit + 1; attempt += 1) {
+      await service.authenticate({ email: "paul@example.com", password: "wrong", ip: "6.6.6.6" }).catch(() => null);
+    }
+    expect(lookups.length).toBe(before);
     expect(await service.authenticate({ email: "paul@example.com", password: PASSWORD, ip: "7.7.7.7" })).not.toBeNull();
   });
 

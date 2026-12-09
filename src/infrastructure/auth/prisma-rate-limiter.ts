@@ -1,19 +1,20 @@
-import { createHash } from "node:crypto";
+import { createHmac } from "node:crypto";
 import type { RateLimitDecision, RateLimiter } from "@/domain/ports";
 import { prisma } from "@/infrastructure/db/prisma";
 
-function hashKey(key: string): string {
-  return createHash("sha256").update(key).digest("hex");
-}
-
 export class PrismaRateLimiter implements RateLimiter {
+  constructor(private readonly secret: string) {}
+
+  private hashKey(key: string): string {
+    return createHmac("sha256", this.secret).update(`rate-limit:${key}`).digest("hex");
+  }
+
   async consume(key: string, limit: number, windowSeconds: number): Promise<RateLimitDecision> {
-    // One statement, so concurrent attempts on the same key cannot both read the old count.
-    // Time is Postgres's clock, shared by every process of the app.
+    // Single statement on purpose: two statements would let concurrent attempts read the same count.
     const rows = await prisma.$queryRaw<Array<{ count: number; retryAfterSeconds: number }>>`
       WITH w AS (SELECT make_interval(secs => ${windowSeconds}::double precision) AS len)
       INSERT INTO "RateLimitBucket" AS b ("key", "count", "windowStart")
-      VALUES (${hashKey(key)}, 1, now())
+      VALUES (${this.hashKey(key)}, 1, now())
       ON CONFLICT ("key") DO UPDATE SET ("count", "windowStart") = (
         SELECT
           CASE WHEN expired THEN 1 ELSE b."count" + 1 END,
@@ -31,7 +32,7 @@ export class PrismaRateLimiter implements RateLimiter {
   }
 
   async reset(key: string): Promise<void> {
-    await prisma.rateLimitBucket.deleteMany({ where: { key: hashKey(key) } });
+    await prisma.rateLimitBucket.deleteMany({ where: { key: this.hashKey(key) } });
   }
 
   async purgeExpired(olderThanSeconds: number): Promise<number> {

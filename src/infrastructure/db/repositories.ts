@@ -1,4 +1,5 @@
 import { Prisma, SubscriptionStatus } from "@prisma/client";
+import { ConflictError } from "@/domain/errors";
 import type { BillingCycle, EmailClassification, EventType, NotificationType, ReviewDecisionType } from "@prisma/client";
 import type {
   AuditInput,
@@ -199,11 +200,18 @@ export class PrismaUserRepository implements UserRepository {
     });
   }
 
-  create(email: string, passwordHash?: string | null) {
-    return prisma.user.create({
-      data: { email, passwordHash: passwordHash ?? null },
-      select: { id: true, email: true },
-    });
+  async create(email: string, passwordHash?: string | null) {
+    try {
+      return await prisma.user.create({
+        data: { email, passwordHash: passwordHash ?? null },
+        select: { id: true, email: true },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        throw new ConflictError("An account with that email already exists");
+      }
+      throw error;
+    }
   }
 
   async findOrCreateByEmail(email: string) {
