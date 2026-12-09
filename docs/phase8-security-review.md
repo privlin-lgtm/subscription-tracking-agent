@@ -85,7 +85,7 @@ Found by the 6 December 2026 code-health review, not by the original Phase 8 pas
 - **Before:** the credentials `authorize` callback checked the password with bcrypt and nothing else: no attempt counter, no delay. `POST /api/auth/register` had no limit either. `authorize` returned straight away for an email with no account (no bcrypt), so response time showed which emails exist. This app holds read access to users' Gmail, so online password guessing is the main attack.
 - **Fix:**
   - Sign-in attempts are counted in Postgres (`RateLimitBucket`, fixed window): 5 per email and 20 per IP address per 15 minutes (`LOGIN_LIMITS` in `src/application/auth/credentials-login.service.ts`). Every attempt is counted before the password check, in one SQL statement, so parallel guesses cannot slip past. Past the limit the attempt is refused without checking the password, and the sign-in form says "too many attempts". A successful sign-in clears that email's count.
-  - Registration is limited to 5 attempts per IP address per hour (`REGISTER_LIMITS`); past that the route answers `429` with `Retry-After`.
+  - Registration is limited to 5 attempts per IP address per hour (`REGISTER_LIMIT`); past that the route answers `429` with `Retry-After`.
   - An email with no account, or a Google-only account with no password, is compared against a stand-in bcrypt hash of the same cost, so it takes as long as a wrong password.
   - Counter keys are stored as SHA-256 hashes, and the worker deletes counters older than a day.
 - **Accepted, not fixed:**

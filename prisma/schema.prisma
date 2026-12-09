@@ -241,6 +241,4 @@ model RateLimitBucket {
   key         String   @id
   count       Int
   windowStart DateTime @db.Timestamptz(3)
-
-  @@index([windowStart])
 }

@@ -204,8 +204,6 @@ export class SubscriptionService {
           oldAmountCents: item.priceAmountCents,
           newAmountCents: money.amountCents,
           currency: money.currency,
-          // The row has one `currency` for the new amount; without this the history would
-          // show the old amount in the new currency (10.00 USD -> 9.00 EUR read as 10.00 EUR).
           oldCurrency: money.currency === item.priceCurrency ? null : item.priceCurrency,
         };
         events.push({

@@ -13,12 +13,6 @@ export async function requireUserId(): Promise<string | NextResponse> {
 }
 
 export function jsonError(error: unknown): NextResponse {
-  if (error instanceof RateLimitedError) {
-    return NextResponse.json(
-      { error: error.message, code: error.code },
-      { status: 429, headers: { "Retry-After": String(error.retryAfterSeconds) } },
-    );
-  }
   if (error instanceof DomainError) {
     const status =
       error.code === "NOT_FOUND"
@@ -29,10 +23,11 @@ export function jsonError(error: unknown): NextResponse {
             ? 403
             : error.code === "GMAIL_AUTH"
               ? 401
-              : error.code === "GMAIL_RATE_LIMIT"
+              : error.code === "GMAIL_RATE_LIMIT" || error.code === "RATE_LIMITED"
                 ? 429
                 : 400;
-    return NextResponse.json({ error: error.message, code: error.code }, { status });
+    const headers = error instanceof RateLimitedError ? { "Retry-After": String(error.retryAfterSeconds) } : undefined;
+    return NextResponse.json({ error: error.message, code: error.code }, { status, headers });
   }
   if (error instanceof ZodError) {
     return NextResponse.json({ error: error.issues[0]?.message ?? "Invalid request" }, { status: 400 });

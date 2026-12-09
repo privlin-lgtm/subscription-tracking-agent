@@ -26,7 +26,7 @@ export default function LoginForm() {
     if (result?.error) {
       setError(
         result.code === "rate_limited"
-          ? "Too many sign-in attempts. Wait 15 minutes and try again."
+          ? "Too many sign-in attempts. Try again later."
           : "Invalid email or password",
       );
       return;

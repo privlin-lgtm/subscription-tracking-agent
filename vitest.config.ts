@@ -22,7 +22,6 @@ export default defineConfig({
       exclude: [
         "src/**/*.test.ts",
         "src/test/**",
-        "src/application/auth/rate-limiter.contract.ts",
         "src/application/subscriptions/pipeline.fixtures.ts",
         "src/application/subscriptions/in-memory-subscriptions.ts",
         "src/application/fx/in-memory-fx.ts",

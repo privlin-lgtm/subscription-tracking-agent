@@ -1,15 +1,8 @@
+import type { PriceChangeRecord } from "@/domain/repositories";
 import { formatMinorAmount } from "@/domain/value-objects/money";
 
-export type PriceChangeDisplay = {
-  oldAmountCents: number;
-  newAmountCents: number;
-  /** Currency of the new amount. */
-  currency: string;
-  /** Currency of the old amount; null when the currency did not change. */
-  oldCurrency: string | null;
-};
+type PriceChangeDisplay = Pick<PriceChangeRecord, "oldAmountCents" | "newAmountCents" | "currency" | "oldCurrency">;
 
-/** One history line, e.g. "10.00 → 12.00 USD", or "10.00 USD → 9.00 EUR" when the currency changed. */
 export function formatPriceChange(change: PriceChangeDisplay): string {
   const next = `${formatMinorAmount(change.newAmountCents, change.currency)} ${change.currency}`;
   if (change.oldCurrency && change.oldCurrency !== change.currency) {

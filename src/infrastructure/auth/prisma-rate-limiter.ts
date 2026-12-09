@@ -6,30 +6,23 @@ function hashKey(key: string): string {
   return createHash("sha256").update(key).digest("hex");
 }
 
-/**
- * RateLimiter backed by the RateLimitBucket table, so counts survive a restart and are
- * shared by every process of the app. Time is Postgres's clock (now()), not this process's.
- */
 export class PrismaRateLimiter implements RateLimiter {
   async consume(key: string, limit: number, windowSeconds: number): Promise<RateLimitDecision> {
-    // One statement, so concurrent attempts on the same key cannot both read the old count:
-    // the row is created at 1, or incremented, or restarted at 1 if its window has ended.
+    // One statement, so concurrent attempts on the same key cannot both read the old count.
+    // Time is Postgres's clock, shared by every process of the app.
     const rows = await prisma.$queryRaw<Array<{ count: number; retryAfterSeconds: number }>>`
+      WITH w AS (SELECT make_interval(secs => ${windowSeconds}::double precision) AS len)
       INSERT INTO "RateLimitBucket" AS b ("key", "count", "windowStart")
       VALUES (${hashKey(key)}, 1, now())
-      ON CONFLICT ("key") DO UPDATE SET
-        "count" = CASE
-          WHEN b."windowStart" <= now() - make_interval(secs => ${windowSeconds}::double precision) THEN 1
-          ELSE b."count" + 1
-        END,
-        "windowStart" = CASE
-          WHEN b."windowStart" <= now() - make_interval(secs => ${windowSeconds}::double precision) THEN now()
-          ELSE b."windowStart"
-        END
+      ON CONFLICT ("key") DO UPDATE SET ("count", "windowStart") = (
+        SELECT
+          CASE WHEN expired THEN 1 ELSE b."count" + 1 END,
+          CASE WHEN expired THEN now() ELSE b."windowStart" END
+        FROM (SELECT b."windowStart" <= now() - w.len AS expired FROM w) e
+      )
       RETURNING
         b."count" AS "count",
-        ceil(extract(epoch FROM (b."windowStart" + make_interval(secs => ${windowSeconds}::double precision) - now())))::int
-          AS "retryAfterSeconds"`;
+        ceil(extract(epoch FROM (b."windowStart" + (SELECT len FROM w) - now())))::int AS "retryAfterSeconds"`;
     const row = rows[0];
     if (!row) {
       throw new Error("Rate limit counter did not return a row");

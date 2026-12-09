@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { InMemoryRateLimiter } from "@/application/auth/in-memory-rate-limiter";
-import { REGISTER_LIMITS, RegisterService } from "@/application/auth/register.service";
+import { REGISTER_LIMIT, RegisterService } from "@/application/auth/register.service";
 import { ConflictError, RateLimitedError, ValidationError } from "@/domain/errors";
 import type { UserRepository } from "@/domain/repositories";
 
@@ -18,8 +18,7 @@ function users(existing: { id: string; email: string; passwordHash: string | nul
 }
 
 function serviceFor(repo: UserRepository) {
-  // Cost 4 instead of the production 12 keeps the suite fast.
-  return new RegisterService(repo, new InMemoryRateLimiter(), REGISTER_LIMITS, 4);
+  return new RegisterService(repo, new InMemoryRateLimiter(), 4);
 }
 
 describe("RegisterService", () => {
@@ -45,7 +44,7 @@ describe("RegisterService", () => {
   it("refuses registrations from one IP after the limit, before touching the user table", async () => {
     const repo = users();
     const service = serviceFor(repo);
-    for (let attempt = 0; attempt < REGISTER_LIMITS.perIp.limit; attempt += 1) {
+    for (let attempt = 0; attempt < REGISTER_LIMIT.limit; attempt += 1) {
       await service.register(`user${attempt}@example.com`, "super-secret-password", "9.9.9.9");
     }
     const lookups = vi.mocked(repo.findByEmail).mock.calls.length;
@@ -53,12 +52,12 @@ describe("RegisterService", () => {
       RateLimitedError,
     );
     expect(vi.mocked(repo.findByEmail).mock.calls.length).toBe(lookups);
-    expect(repo.create).toHaveBeenCalledTimes(REGISTER_LIMITS.perIp.limit);
+    expect(repo.create).toHaveBeenCalledTimes(REGISTER_LIMIT.limit);
   });
 
   it("does not count requests that fail validation", async () => {
     const service = serviceFor(users());
-    for (let attempt = 0; attempt < REGISTER_LIMITS.perIp.limit + 3; attempt += 1) {
+    for (let attempt = 0; attempt < REGISTER_LIMIT.limit + 3; attempt += 1) {
       await service.register("not-an-email", "super-secret-password", "9.9.9.9").catch(() => null);
     }
     await expect(service.register("ok@example.com", "super-secret-password", "9.9.9.9")).resolves.toMatchObject({

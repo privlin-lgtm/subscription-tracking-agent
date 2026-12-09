@@ -61,22 +61,15 @@ export interface JobLock {
   withUserLock<T>(userId: string, fn: () => Promise<T>): Promise<T | null>;
 }
 
-export type RateLimitDecision = {
-  allowed: boolean;
-  /** Seconds until the current window ends (when a refused caller may try again). */
-  retryAfterSeconds: number;
-};
+export type AttemptLimit = { limit: number; windowSeconds: number };
 
-/**
- * Fixed-window attempt counter. The window for a key starts at its first attempt and lasts
- * `windowSeconds`; the count starts again from 1 on the first attempt after it ends.
- */
+export type RateLimitDecision = { allowed: boolean; retryAfterSeconds: number };
+
+// Fixed window: it starts at a key's first attempt, and the count restarts at 1 on the
+// first attempt after it ends. consume() counts the attempt before deciding.
 export interface RateLimiter {
-  /** Counts one attempt against `key`, then says whether that attempt is within `limit`. */
   consume(key: string, limit: number, windowSeconds: number): Promise<RateLimitDecision>;
   reset(key: string): Promise<void>;
-  /** Deletes counters whose window started more than `olderThanSeconds` ago. Returns how many. */
-  purgeExpired(olderThanSeconds: number): Promise<number>;
 }
 
 export type Actor = "system" | "user";

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { REGISTER_LIMITS, RegisterService } from "@/application/auth/register.service";
+import { REGISTER_LIMIT, RegisterService } from "@/application/auth/register.service";
 import { InMemoryRateLimiter } from "@/application/auth/in-memory-rate-limiter";
 import type { UserRepository } from "@/domain/repositories";
 
@@ -37,8 +37,7 @@ function register(email: string, ip: string) {
 
 beforeEach(() => {
   created.length = 0;
-  // Cost 4 instead of 12: these tests are about the limit, not the hash.
-  registerService = new RegisterService(users, new InMemoryRateLimiter(), REGISTER_LIMITS, 4);
+  registerService = new RegisterService(users, new InMemoryRateLimiter(), 4);
 });
 
 describe("POST /api/auth/register", () => {
@@ -48,29 +47,16 @@ describe("POST /api/auth/register", () => {
     expect(await response.json()).toEqual({ id: "id_1", email: "new@example.com" });
   });
 
-  it("answers 429 with Retry-After once one IP has used up its registrations", async () => {
-    for (let attempt = 0; attempt < REGISTER_LIMITS.perIp.limit; attempt += 1) {
-      expect((await register(`user${attempt}@example.com`, "203.0.113.1")).status).toBe(201);
+  it("answers 429 with Retry-After once the caller's forwarded IP has used up its registrations", async () => {
+    await register("taken@example.com", "203.0.113.1");
+    for (let attempt = 1; attempt < REGISTER_LIMIT.limit; attempt += 1) {
+      expect((await register("taken@example.com", "203.0.113.1")).status).toBe(409);
     }
     const refused = await register("one-too-many@example.com", "203.0.113.1");
     expect(refused.status).toBe(429);
     expect(Number(refused.headers.get("retry-after"))).toBeGreaterThan(0);
     expect(await refused.json()).toMatchObject({ code: "RATE_LIMITED" });
     expect(created).not.toContain("one-too-many@example.com");
-  });
-
-  it("counts duplicate-email probes against the limit too", async () => {
-    await register("taken@example.com", "203.0.113.1");
-    for (let attempt = 1; attempt < REGISTER_LIMITS.perIp.limit; attempt += 1) {
-      expect((await register("taken@example.com", "203.0.113.1")).status).toBe(409);
-    }
-    expect((await register("taken@example.com", "203.0.113.1")).status).toBe(429);
-  });
-
-  it("limits each IP on its own", async () => {
-    for (let attempt = 0; attempt < REGISTER_LIMITS.perIp.limit; attempt += 1) {
-      await register(`user${attempt}@example.com`, "203.0.113.1");
-    }
     expect((await register("other@example.com", "203.0.113.2")).status).toBe(201);
   });
 });

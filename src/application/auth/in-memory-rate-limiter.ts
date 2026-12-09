@@ -2,11 +2,6 @@ import type { Clock, RateLimitDecision, RateLimiter } from "@/domain/ports";
 
 type Bucket = { count: number; windowStartMs: number };
 
-/**
- * RateLimiter kept in process memory: the reference for the fixed-window rules, used by the
- * tests. The running app uses the Postgres one (PrismaRateLimiter) so counts survive a
- * restart and are shared between the web app's processes.
- */
 export class InMemoryRateLimiter implements RateLimiter {
   private readonly buckets = new Map<string, Bucket>();
 
@@ -29,17 +24,5 @@ export class InMemoryRateLimiter implements RateLimiter {
 
   async reset(key: string): Promise<void> {
     this.buckets.delete(key);
-  }
-
-  async purgeExpired(olderThanSeconds: number): Promise<number> {
-    const cutoffMs = this.clock.now().getTime() - olderThanSeconds * 1000;
-    let removed = 0;
-    for (const [key, bucket] of this.buckets) {
-      if (bucket.windowStartMs < cutoffMs) {
-        this.buckets.delete(key);
-        removed += 1;
-      }
-    }
-    return removed;
   }
 }

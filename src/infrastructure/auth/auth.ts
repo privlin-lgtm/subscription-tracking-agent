@@ -1,17 +1,13 @@
 import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { appConfig } from "@/shared/config";
-import { CredentialsLoginService } from "@/application/auth/credentials-login.service";
 import { RateLimitedError } from "@/domain/errors";
-import { PrismaUserRepository } from "@/infrastructure/db/repositories";
 import { authConfig, googleProvider } from "@/infrastructure/auth/auth.config";
-import { PrismaRateLimiter } from "@/infrastructure/auth/prisma-rate-limiter";
+import { app } from "@/infrastructure/composition";
 import { clientIp } from "@/infrastructure/http/client-ip";
 
-const users = new PrismaUserRepository();
-const credentialsLogin = new CredentialsLoginService(users, new PrismaRateLimiter());
+const { users } = app;
 
-/** Reaches the sign-in form as `result.code`, so it can say "too many attempts" instead of "wrong password". */
 class RateLimitedSignin extends CredentialsSignin {
   code = "rate_limited";
 }
@@ -29,7 +25,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
       async authorize(credentials, request) {
         try {
-          return await credentialsLogin.authenticate({
+          return await app.credentialsLogin.authenticate({
             email: String(credentials?.email ?? ""),
             password: String(credentials?.password ?? ""),
             ip: clientIp(request?.headers),

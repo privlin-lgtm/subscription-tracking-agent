@@ -2,6 +2,7 @@ import { appConfig } from "@/shared/config";
 import { AlertJobs } from "@/application/alerts/alert.jobs";
 import { DisplayCurrencyService } from "@/application/fx/display-currency.service";
 import { FxRateJob } from "@/application/fx/fx-rate.job";
+import { CredentialsLoginService } from "@/application/auth/credentials-login.service";
 import { RegisterService } from "@/application/auth/register.service";
 import { ReviewService, SubscriptionService } from "@/application/subscriptions/subscription.service";
 import { SubscriptionPipelineService } from "@/application/subscriptions/subscription-pipeline.service";
@@ -75,6 +76,7 @@ export function createApp() {
     encryptor,
     locks,
     rateLimiter,
+    credentialsLogin: new CredentialsLoginService(users, rateLimiter),
     registerService: new RegisterService(users, rateLimiter),
     displayCurrency,
     subscriptionService: new SubscriptionService(subscriptions, audit, {

@@ -3,11 +3,9 @@ import type { RateLimiter } from "@/domain/ports";
 
 export type RateLimiterHarness = {
   limiter: RateLimiter;
-  /** Moves time forward for this limiter (a fake clock, or rewinding the stored window). */
   advanceSeconds(seconds: number): Promise<void>;
 };
 
-/** Behaviour every RateLimiter must have. Run against the in-memory one and the Postgres one. */
 export function describeRateLimiterContract(setup: () => Promise<RateLimiterHarness>): void {
   it("allows attempts up to the limit and refuses the next one", async () => {
     const { limiter } = await setup();
@@ -57,16 +55,5 @@ export function describeRateLimiterContract(setup: () => Promise<RateLimiterHarn
     await limiter.reset("a");
     expect((await limiter.consume("a", 1, 60)).allowed).toBe(true);
     expect((await limiter.consume("b", 1, 60)).allowed).toBe(false);
-  });
-
-  it("purgeExpired removes only windows older than the given age", async () => {
-    const { limiter, advanceSeconds } = await setup();
-    await limiter.consume("old", 5, 60);
-    await advanceSeconds(120);
-    await limiter.consume("fresh", 5, 600);
-    expect(await limiter.purgeExpired(100)).toBe(1);
-    // "fresh" kept its count: a second attempt is attempt 2 of 2, a third is refused.
-    expect((await limiter.consume("fresh", 2, 600)).allowed).toBe(true);
-    expect((await limiter.consume("fresh", 2, 600)).allowed).toBe(false);
   });
 }

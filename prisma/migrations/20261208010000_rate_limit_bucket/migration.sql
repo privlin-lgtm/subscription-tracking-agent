@@ -6,5 +6,3 @@ CREATE TABLE "RateLimitBucket" (
 
     CONSTRAINT "RateLimitBucket_pkey" PRIMARY KEY ("key")
 );
-
-CREATE INDEX "RateLimitBucket_windowStart_idx" ON "RateLimitBucket"("windowStart");

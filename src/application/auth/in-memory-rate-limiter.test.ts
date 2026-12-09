@@ -1,6 +1,6 @@
 import { describe } from "vitest";
 import { InMemoryRateLimiter } from "@/application/auth/in-memory-rate-limiter";
-import { describeRateLimiterContract } from "@/application/auth/rate-limiter.contract";
+import { describeRateLimiterContract } from "@/test/rate-limiter.contract";
 
 describe("InMemoryRateLimiter", () => {
   describeRateLimiterContract(async () => {
