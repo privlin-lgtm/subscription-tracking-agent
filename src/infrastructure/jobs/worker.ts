@@ -72,8 +72,14 @@ async function run(): Promise<void> {
   cron.schedule("30 5 * * *", refreshFxRates);
   void refreshFxRates();
 
+  if (!app.aiKeyConfigured) {
+    console.error("gmail sync is off: LLM_API_KEY is not set, so emails cannot be read");
+  }
   cron.schedule("*/15 * * * *", () =>
     runJob("gmail sync", async () => {
+      if (!app.aiKeyConfigured) {
+        return;
+      }
       const userIds = await app.users.listConnectedUserIds();
       // Each user's sync is an independent OAuth-authenticated call sequence against Gmail --
       // there's no way to batch across users the way the DB-backed alert jobs were (see

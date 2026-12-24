@@ -41,6 +41,25 @@ export class RateLimitedError extends DomainError {
   }
 }
 
+export const AI_KEY_MISSING_MESSAGE =
+  "Emails can't be read yet because no AI key is set. Add LLM_API_KEY to the .env file and restart the app. Nothing was marked as read, so your emails will be picked up once the key is in place.";
+
+export class AiKeyMissingError extends DomainError {
+  constructor() {
+    super("AI_KEY_MISSING", AI_KEY_MISSING_MESSAGE);
+  }
+}
+
+export const GMAIL_TOKEN_UNREADABLE_MESSAGE =
+  "The saved Gmail connection can't be read, most likely because TOKEN_ENCRYPTION_KEY changed. Disconnect Gmail and connect it again.";
+
+export class GmailTokenUnreadableError extends DomainError {
+  constructor(cause?: unknown) {
+    super("GMAIL_TOKEN_UNREADABLE", GMAIL_TOKEN_UNREADABLE_MESSAGE);
+    this.cause = cause;
+  }
+}
+
 export class GmailAuthError extends DomainError {
   constructor(message = "Gmail authorization is invalid or revoked") {
     super("GMAIL_AUTH", message);

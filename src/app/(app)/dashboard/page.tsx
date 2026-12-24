@@ -53,7 +53,7 @@ export default async function DashboardPage() {
               ) : (
                 <p className="text-sm font-medium text-amber-700">
                   {summary.fxUnavailable
-                    ? "Mixed currencies — no current exchange rate, so monthly totals are not combined."
+                    ? "Mixed currencies — no current exchange rate, so monthly totals are not combined. The app fetches rates by itself when it has internet; give it a few minutes after starting."
                     : "Mixed currencies — monthly totals are not combined."}
                 </p>
               )}

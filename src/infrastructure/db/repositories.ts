@@ -301,6 +301,13 @@ export class PrismaAuditRepository implements AuditRepository {
     });
   }
 
+  latestByActions(userId: string, actions: string[]): Promise<AuditRecord | null> {
+    return prisma.auditLog.findFirst({
+      where: { userId, action: { in: actions } },
+      orderBy: { createdAt: "desc" },
+    });
+  }
+
   async purgeOlderThan(cutoff: Date): Promise<number> {
     const result = await prisma.auditLog.deleteMany({ where: { createdAt: { lt: cutoff } } });
     return result.count;
@@ -428,6 +435,15 @@ export class PrismaExchangeRateRepository implements ExchangeRateRepository {
       rateDate: row.rateDate.toISOString().slice(0, 10),
       source: row.source,
     }));
+  }
+
+  async latestFetchedAt(base: string): Promise<Date | null> {
+    const row = await prisma.exchangeRate.findFirst({
+      where: { baseCurrency: base },
+      orderBy: { fetchedAt: "desc" },
+      select: { fetchedAt: true },
+    });
+    return row?.fetchedAt ?? null;
   }
 }
 

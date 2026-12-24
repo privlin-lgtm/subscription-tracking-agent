@@ -209,6 +209,11 @@ export class InMemoryAudit implements AuditRepository {
       .slice(0, limit);
   }
 
+  async latestByActions(userId: string, actions: string[]): Promise<AuditRecord | null> {
+    const rows = await this.listByUser(userId, this.rows.length);
+    return rows.find((row) => actions.includes(row.action)) ?? null;
+  }
+
   async purgeOlderThan(cutoff: Date): Promise<number> {
     const before = this.rows.length;
     const kept = this.rows.filter((row) => row.createdAt.getTime() >= cutoff.getTime());

@@ -25,7 +25,9 @@ export function jsonError(error: unknown): NextResponse {
               ? 401
               : error.code === "GMAIL_RATE_LIMIT" || error.code === "RATE_LIMITED"
                 ? 429
-                : 400;
+                : error.code === "AI_KEY_MISSING"
+                  ? 503
+                  : 400;
     const headers = error instanceof RateLimitedError ? { "Retry-After": String(error.retryAfterSeconds) } : undefined;
     return NextResponse.json({ error: error.message, code: error.code }, { status, headers });
   }

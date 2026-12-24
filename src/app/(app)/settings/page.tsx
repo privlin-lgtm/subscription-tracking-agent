@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth, signOut } from "@/infrastructure/auth/auth";
 import { app } from "@/infrastructure/composition";
+import { AI_KEY_MISSING_MESSAGE, describeSyncFailure, describeSyncResult } from "@/application/gmail/sync-report";
 import { GmailActions } from "./gmail-actions";
 import { DangerZone } from "./danger-zone";
 import { DisplayCurrencyForm } from "./display-currency-form";
@@ -16,9 +17,10 @@ export default async function SettingsPage({
   if (!session?.user?.id) {
     redirect("/login");
   }
-  const [user, displayCurrency] = await Promise.all([
+  const [user, displayCurrency, lastSync] = await Promise.all([
     app.users.findById(session.user.id),
     app.displayCurrency.get(session.user.id),
+    app.gmailSync.lastSync(session.user.id),
   ]);
   const params = await searchParams;
   const userId = session.user.id;
@@ -43,6 +45,17 @@ export default async function SettingsPage({
         </p>
         {params.gmail === "connected" ? <p className="mt-2 text-sm text-green-700">Gmail connected.</p> : null}
         {params.gmail === "denied" ? <p className="mt-2 text-sm text-red-700">Gmail authorization was denied.</p> : null}
+        {app.aiKeyConfigured ? null : (
+          <p className="mt-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" role="alert">
+            {AI_KEY_MISSING_MESSAGE}
+          </p>
+        )}
+        {user?.gmailConnected && lastSync && (lastSync.ok || lastSync.reason !== "ai_key_missing") ? (
+          <p className={`mt-2 text-sm ${lastSync.ok ? "text-slate-600" : "text-red-700"}`}>
+            Last sync {lastSync.at.toISOString().slice(0, 16).replace("T", " ")} UTC:{" "}
+            {lastSync.ok ? describeSyncResult(lastSync.result) : describeSyncFailure(lastSync.reason)}
+          </p>
+        ) : null}
         <GmailActions connected={Boolean(user?.gmailConnected)} />
       </section>
       <section className="rounded-xl border bg-white p-4">
