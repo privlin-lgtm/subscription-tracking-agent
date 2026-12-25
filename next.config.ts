@@ -16,9 +16,5 @@ export default withSentryConfig(nextConfig, {
   authToken: process.env.SENTRY_AUTH_TOKEN,
   silent: !process.env.SENTRY_AUTH_TOKEN,
   widenClientFileUpload: true,
-  webpack: {
-    treeshake: { removeDebugLogging: true },
-    // This app isn't deployed on Vercel; skip Vercel-specific cron monitor instrumentation.
-    automaticVercelMonitors: false,
-  },
+  bundleSizeOptimizations: { excludeDebugStatements: true },
 });
