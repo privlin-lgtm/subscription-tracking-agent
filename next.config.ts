@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 import path from "node:path";
-import { withSentryConfig } from "@sentry/nextjs";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ["googleapis", "@prisma/client", "bcryptjs"],
@@ -17,7 +17,5 @@ export default withSentryConfig(nextConfig, {
   authToken: process.env.SENTRY_AUTH_TOKEN,
   silent: !process.env.SENTRY_AUTH_TOKEN,
   widenClientFileUpload: true,
-  disableLogger: true,
-  // This app isn't deployed on Vercel; skip Vercel-specific cron monitor instrumentation.
-  automaticVercelMonitors: false,
+  bundleSizeOptimizations: { excludeDebugStatements: true },
 });
