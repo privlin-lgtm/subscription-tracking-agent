@@ -285,6 +285,19 @@ describe("gmail sync service", () => {
     expect(harness.users.updateHistoryId).not.toHaveBeenCalled();
   });
 
+  it("still reports the real failure when the failure note cannot be saved", async () => {
+    const harness = createHarness({ listHistoryError: new GmailRateLimitError() });
+    harness.audit.record = vi.fn(async () => {
+      throw new Error("database unreachable");
+    });
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    await expect(harness.service.syncUser(USER_ID)).rejects.toBeInstanceOf(GmailRateLimitError);
+
+    expect(logged).toHaveBeenCalledWith(expect.stringContaining("database unreachable"));
+    logged.mockRestore();
+  });
+
   it("records a Gmail rate limit as its own reason", async () => {
     const harness = createHarness({ listHistoryError: new GmailRateLimitError() });
 

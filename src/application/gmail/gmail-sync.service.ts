@@ -171,7 +171,13 @@ export class GmailSyncService {
   }
 
   private async recordFailure(userId: string, reason: SyncFailureReason): Promise<void> {
-    await this.audit.record({ userId, action: SYNC_FAILED, actor: "system", details: { reason } });
+    try {
+      await this.audit.record({ userId, action: SYNC_FAILED, actor: "system", details: { reason } });
+    } catch (error) {
+      console.error(
+        `could not record the failed sync (${reason}): ${error instanceof Error ? error.message : "unknown"}`,
+      );
+    }
   }
 
   async markDisconnected(userId: string): Promise<void> {

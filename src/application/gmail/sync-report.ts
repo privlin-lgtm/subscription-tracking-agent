@@ -19,7 +19,7 @@ const FAILURE_MESSAGES = {
   gmail_rate_limit: "Gmail is limiting requests right now, so the sync stopped. Wait a few minutes and try again.",
   sync_running: "A sync is already running. Give it a minute, then try again.",
   unexpected:
-    "Sync failed and nothing was changed. Try again; if it keeps failing, the window running the app shows the error.",
+    "Sync stopped before it finished. Emails already read are kept. Try again; if it keeps failing, the window running the app shows the error.",
 } satisfies Record<string, string>;
 
 export type SyncFailureReason = keyof typeof FAILURE_MESSAGES;

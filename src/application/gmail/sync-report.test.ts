@@ -51,7 +51,7 @@ describe("sync report wording", () => {
     expect(describeSyncFailure("token_unreadable")).toBe(new GmailTokenUnreadableError().message);
     expect(describeSyncFailure("token_unreadable")).toMatch(/Disconnect Gmail and connect it again/);
     expect(describeSyncFailure("sync_running")).toMatch(/already running/);
-    expect(describeSyncFailure("unexpected")).toMatch(/Sync failed/);
+    expect(describeSyncFailure("unexpected")).toMatch(/^Sync stopped before it finished\. Emails already read are kept/);
   });
 
   it("recognises only known reasons", () => {
