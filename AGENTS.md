@@ -9,12 +9,12 @@ Node 22. `npm run build` needs `DATABASE_URL` and `AUTH_SECRET` set; dummy value
 
 | Step | Command | Healthy output |
 |---|---|---|
-| Install | `npm ci` | `added 715 packages`, then `prisma generate` runs (postinstall), exit 0 |
+| Install | `npm ci` | `added 613 packages`, then `prisma generate` runs (postinstall), exit 0 |
 | Lint | `npm run lint` | prints `eslint .` and nothing else, exit 0 |
 | Typecheck | `npx tsc --noEmit` | prints nothing, exit 0 |
 | Test | `npm run test:coverage` | `Test Files  45 passed \| 2 skipped (47)`, `Tests  423 passed (423)`, about 97% lines, no threshold error |
 | Build | `npm run build` | `✓ Compiled successfully`, then the route table, exit 0 |
-| Audit | `npm audit --audit-level=critical` | exit 0; `5 moderate severity vulnerabilities` is the known state, 0 high, 0 critical |
+| Audit | `npm audit --audit-level=critical` | exit 0; `found 0 vulnerabilities` is the known state |
 
 The two skipped test files (`*.db.test.ts`) need Postgres. They run when `TEST_DATABASE_URL` points at a migrated scratch database (CI provides one), and then all 47 files and 434 tests pass. Counts grow as tests are added; a lower number needs an explanation.
 
