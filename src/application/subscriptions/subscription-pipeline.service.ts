@@ -46,7 +46,7 @@ export class SubscriptionPipelineService {
     this.vendors = new VendorNormalizationService(deps.vendorAliases, deps.fuzzyThreshold);
   }
 
-  async processMessage(userId: string, message: GmailMessage, historyId: string): Promise<void> {
+  async processMessage(userId: string, message: GmailMessage, historyId: string): Promise<void | "extraction_failed"> {
     if (await this.deps.processedEmails.exists(userId, message.id)) {
       return;
     }
@@ -89,7 +89,7 @@ export class SubscriptionPipelineService {
         vendorNormalized: message.sender,
         reason: "extraction_failed",
       });
-      return;
+      return "extraction_failed";
     }
 
     const vendor = await this.vendors.normalize(extraction.vendor);

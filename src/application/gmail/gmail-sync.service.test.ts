@@ -1,8 +1,14 @@
 import { EmailClassification } from "@prisma/client";
 import { describe, expect, it, vi } from "vitest";
-import { GmailAuthError } from "@/domain/errors";
+import { AiKeyMissingError, GmailAuthError, GmailRateLimitError, GmailTokenUnreadableError } from "@/domain/errors";
 import type { Clock, GmailClient, GmailMessage, GmailMessageMeta, HistorySyncResult, TokenEncryptor } from "@/domain/ports";
-import type { AuditRepository, NotificationRepository, ProcessedEmailRepository, UserRepository } from "@/domain/repositories";
+import type {
+  AuditRecord,
+  AuditRepository,
+  NotificationRepository,
+  ProcessedEmailRepository,
+  UserRepository,
+} from "@/domain/repositories";
 import { GmailSyncService } from "@/application/gmail/gmail-sync.service";
 import type { SubscriptionPipelineService } from "@/application/subscriptions/subscription-pipeline.service";
 
@@ -36,6 +42,11 @@ function createHarness(options?: {
   alreadyProcessed?: string[];
   listRelevant?: string[];
   failAuth?: boolean;
+  aiKeyConfigured?: boolean;
+  extractionFails?: string[];
+  listHistoryError?: Error;
+  auditRows?: AuditRecord[];
+  decryptError?: Error;
 }) {
   const processed = new Set(options?.alreadyProcessed ?? []);
   const fullGets: string[] = [];
@@ -63,7 +74,12 @@ function createHarness(options?: {
     }),
   };
   const gmail: GmailClient = {
-    listHistory: vi.fn(async () => options?.history ?? { messageIds: ["msg_1"], latestHistoryId: "20", expired: false }),
+    listHistory: vi.fn(async () => {
+      if (options?.listHistoryError) {
+        throw options.listHistoryError;
+      }
+      return options?.history ?? { messageIds: ["msg_1"], latestHistoryId: "20", expired: false };
+    }),
     listRelevantMessages: vi.fn(async () => options?.listRelevant ?? ["msg_lookback"]),
     getMetadata: vi.fn(async (_token, id) => {
       metaGets.push(id);
@@ -81,10 +97,17 @@ function createHarness(options?: {
   };
   const encryptor: TokenEncryptor = {
     encrypt: (value) => `enc:${value}`,
-    decrypt: (value) => value.replace(/^enc:/, ""),
+    decrypt: (value) => {
+      if (options?.decryptError) {
+        throw options.decryptError;
+      }
+      return value.replace(/^enc:/, "");
+    },
   };
   const pipeline = {
-    processMessage: vi.fn(async () => undefined),
+    processMessage: vi.fn(async (_userId: string, message: GmailMessage) =>
+      options?.extractionFails?.includes(message.id) ? "extraction_failed" : undefined,
+    ),
   } as unknown as SubscriptionPipelineService;
   const notifications: NotificationRepository = {
     createIfAbsent: vi.fn(async () => true),
@@ -94,6 +117,10 @@ function createHarness(options?: {
   const audit: AuditRepository = {
     record: vi.fn(async () => undefined),
     listByUser: vi.fn(async () => []),
+    latestByActions: vi.fn(
+      async (_userId: string, actions: string[]) =>
+        (options?.auditRows ?? []).find((row) => actions.includes(row.action)) ?? null,
+    ),
     purgeOlderThan: vi.fn(async () => 0),
   };
   const clock: Clock = { now: () => new Date("2026-09-02T00:00:00Z") };
@@ -109,9 +136,10 @@ function createHarness(options?: {
     clock,
     12,
     500,
+    options?.aiKeyConfigured ?? true,
   );
 
-  return { service, users, processedEmails, gmail, pipeline, notifications, fullGets, metaGets };
+  return { service, users, processedEmails, gmail, pipeline, notifications, audit, fullGets, metaGets };
 }
 
 describe("gmail sync service", () => {
@@ -219,5 +247,105 @@ describe("gmail sync service", () => {
       gmailHistoryId: null,
     }));
     await expect(harness.service.syncUser(USER_ID)).rejects.toThrow(/not connected/);
+  });
+
+  it("refuses to sync without an AI key and leaves the mail unread for later", async () => {
+    const harness = createHarness({ aiKeyConfigured: false });
+
+    await expect(harness.service.syncUser(USER_ID)).rejects.toBeInstanceOf(AiKeyMissingError);
+
+    expect(harness.gmail.listHistory).not.toHaveBeenCalled();
+    expect(harness.processedEmails.record).not.toHaveBeenCalled();
+    expect(harness.users.updateHistoryId).not.toHaveBeenCalled();
+    expect(harness.audit.record).not.toHaveBeenCalled();
+  });
+
+  it("counts the emails the AI could not read", async () => {
+    const harness = createHarness({
+      history: { messageIds: ["good", "bad"], latestHistoryId: "21", expired: false },
+      extractionFails: ["bad"],
+    });
+
+    const result = await harness.service.syncUser(USER_ID);
+
+    expect(result).toEqual({ processed: 2, skipped: 0, extractionFailed: 1 });
+    expect(harness.audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "gmail.sync", details: { processed: 2, skipped: 0, extractionFailed: 1 } }),
+    );
+  });
+
+  it("records why a sync failed, without the raw error text, and still throws", async () => {
+    const harness = createHarness({ listHistoryError: new Error("Bearer ya29.secret-token rejected") });
+
+    await expect(harness.service.syncUser(USER_ID)).rejects.toThrow(/rejected/);
+
+    expect(harness.audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "gmail.sync_failed", details: { reason: "unexpected" } }),
+    );
+    expect(harness.users.updateHistoryId).not.toHaveBeenCalled();
+  });
+
+  it("still reports the real failure when the failure note cannot be saved", async () => {
+    const harness = createHarness({ listHistoryError: new GmailRateLimitError() });
+    harness.audit.record = vi.fn(async () => {
+      throw new Error("database unreachable");
+    });
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    await expect(harness.service.syncUser(USER_ID)).rejects.toBeInstanceOf(GmailRateLimitError);
+
+    expect(logged).toHaveBeenCalledWith(expect.stringContaining("database unreachable"));
+    logged.mockRestore();
+  });
+
+  it("records a Gmail rate limit as its own reason", async () => {
+    const harness = createHarness({ listHistoryError: new GmailRateLimitError() });
+
+    await expect(harness.service.syncUser(USER_ID)).rejects.toBeInstanceOf(GmailRateLimitError);
+
+    expect(harness.audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "gmail.sync_failed", details: { reason: "gmail_rate_limit" } }),
+    );
+  });
+
+  it("says so when the saved Gmail token cannot be decrypted", async () => {
+    const harness = createHarness({ decryptError: new Error("Invalid encrypted token format") });
+
+    await expect(harness.service.syncUser(USER_ID)).rejects.toBeInstanceOf(GmailTokenUnreadableError);
+
+    expect(harness.gmail.listHistory).not.toHaveBeenCalled();
+    expect(harness.audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "gmail.sync_failed", details: { reason: "token_unreadable" } }),
+    );
+  });
+
+  it("reports the last sync from the audit log", async () => {
+    const at = new Date("2026-09-01T10:00:00Z");
+    const row = (action: string, details: unknown): AuditRecord => ({
+      id: "a1",
+      userId: USER_ID,
+      action,
+      actor: "system",
+      details,
+      createdAt: at,
+    });
+
+    expect(await createHarness().service.lastSync(USER_ID)).toBeNull();
+    expect(
+      await createHarness({ auditRows: [row("gmail.sync", { processed: 3, skipped: 4 })] }).service.lastSync(USER_ID),
+    ).toEqual({ ok: true, at, result: { processed: 3, skipped: 4 } });
+    expect(
+      await createHarness({ auditRows: [row("gmail.sync_failed", { reason: "gmail_rate_limit" })] }).service.lastSync(
+        USER_ID,
+      ),
+    ).toEqual({ ok: false, at, reason: "gmail_rate_limit" });
+    expect(
+      await createHarness({ auditRows: [row("gmail.sync_failed", { reason: "<script>" })] }).service.lastSync(USER_ID),
+    ).toEqual({ ok: false, at, reason: "unexpected" });
+    expect(await createHarness({ auditRows: [row("gmail.sync", "garbage")] }).service.lastSync(USER_ID)).toEqual({
+      ok: true,
+      at,
+      result: { processed: 0, skipped: 0 },
+    });
   });
 });

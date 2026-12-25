@@ -172,6 +172,7 @@ export interface ProcessedEmailRepository {
 export interface AuditRepository {
   record(input: AuditInput): Promise<void>;
   listByUser(userId: string, limit?: number): Promise<AuditRecord[]>;
+  latestByActions(userId: string, actions: string[]): Promise<AuditRecord | null>;
   /** Deletes audit rows older than `cutoff`, returning the number removed. */
   purgeOlderThan(cutoff: Date): Promise<number>;
 }
@@ -235,6 +236,7 @@ export interface ExchangeRateRepository {
   saveRates(rates: FxRate[], fetchedAt: Date): Promise<void>;
   /** Every stored rate quoted against `base`. */
   listByBase(base: string): Promise<FxRate[]>;
+  latestFetchedAt(base: string): Promise<Date | null>;
 }
 
 export interface CurrencyUsageRepository {

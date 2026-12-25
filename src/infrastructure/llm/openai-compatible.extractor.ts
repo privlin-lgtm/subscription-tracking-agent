@@ -1,5 +1,6 @@
 import { EXTRACTION_JSON_SCHEMA } from "@/shared/constants";
 import { appConfig } from "@/shared/config";
+import { AiKeyMissingError } from "@/domain/errors";
 import type { ExtractionAgent, ExtractionInput, ExtractionResult } from "@/domain/ports";
 import { parseLlmExtraction } from "@/application/extraction/extraction-schema";
 
@@ -18,6 +19,10 @@ export class OpenAiCompatibleExtractor implements ExtractionAgent {
     private readonly model = appConfig.llm.model,
   ) {}
 
+  get configured(): boolean {
+    return this.apiKey.trim().length > 0;
+  }
+
   async extract(input: ExtractionInput): Promise<ExtractionResult> {
     const payload = await this.complete(input);
     try {
@@ -29,8 +34,8 @@ export class OpenAiCompatibleExtractor implements ExtractionAgent {
   }
 
   private async complete(input: ExtractionInput, repair = false): Promise<unknown> {
-    if (!this.apiKey) {
-      throw new Error("LLM_API_KEY is not configured");
+    if (!this.configured) {
+      throw new AiKeyMissingError();
     }
 
     const response = await fetch(`${this.baseUrl.replace(/\/$/, "")}/chat/completions`, {

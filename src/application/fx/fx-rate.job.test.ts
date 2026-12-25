@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FxRateJob } from "@/application/fx/fx-rate.job";
+import { describeFxRefresh, FxRateJob } from "@/application/fx/fx-rate.job";
 import { InMemoryCurrencyUsage, InMemoryExchangeRates } from "@/application/fx/in-memory-fx";
 import { FakeFxRateProvider } from "@/infrastructure/fx/fake-fx-rate.provider";
 
@@ -86,5 +86,16 @@ describe("FxRateJob (fake provider, no network)", () => {
     expect(await rates.listByBase("ILS")).toEqual([
       { base: "ILS", quote: "USD", rate: 0.3, rateDate: "2026-11-08", source: "fake" },
     ]);
+  });
+});
+
+describe("describeFxRefresh", () => {
+  it("counts stored rates and names the missing ones", () => {
+    expect(describeFxRefresh({ base: "ILS", requested: ["EUR", "USD"], stored: 2, missing: [] })).toBe(
+      "stored 2/2 rates against ILS",
+    );
+    expect(describeFxRefresh({ base: "ILS", requested: ["EUR", "SEK", "USD"], stored: 1, missing: ["EUR", "SEK"] })).toBe(
+      "stored 1/3 rates against ILS (no rate for: EUR, SEK)",
+    );
   });
 });

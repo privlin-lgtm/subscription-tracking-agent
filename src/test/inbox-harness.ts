@@ -199,11 +199,13 @@ export function createInboxHarness(fixtures: PipelineFixture[], options?: { hist
         });
       }),
       listByUser: vi.fn(async (userId) => auditRows.filter((row) => row.userId === userId)),
+      latestByActions: vi.fn(async () => null),
       purgeOlderThan: vi.fn(async () => 0),
     },
     clock,
     12,
     500,
+    true,
   );
 
   const alerts = new AlertJobs(users, subscriptions, notifications, snapshots, {
@@ -218,6 +220,7 @@ export function createInboxHarness(fixtures: PipelineFixture[], options?: { hist
       });
     },
     listByUser: async (userId) => auditRows.filter((row) => row.userId === userId),
+    latestByActions: async () => null,
     purgeOlderThan: async () => 0,
   }, clock, 30, 2, 180);
 

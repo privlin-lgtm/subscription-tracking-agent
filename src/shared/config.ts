@@ -48,5 +48,7 @@ export const appConfig = {
     defaultDisplayCurrency: currencyEnv("DEFAULT_DISPLAY_CURRENCY", "ILS"),
     // A stored rate older than this many days is treated as missing: no converted total.
     maxRateAgeDays: numberEnv("FX_MAX_RATE_AGE_DAYS", 7),
+    autoRefresh: (process.env.FX_AUTO_REFRESH ?? "true").trim().toLowerCase() !== "false",
+    autoRefreshMinHours: Math.max(1, numberEnv("FX_AUTO_REFRESH_MIN_HOURS", 20)),
   },
 };

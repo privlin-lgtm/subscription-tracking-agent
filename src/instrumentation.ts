@@ -7,6 +7,10 @@ import * as Sentry from "@sentry/nextjs";
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
     await import("./sentry.server.config");
+    if (process.env.NEXT_PHASE !== "phase-production-build") {
+      const { startFxAutoRefresh } = await import("./infrastructure/jobs/fx-auto-refresh");
+      startFxAutoRefresh();
+    }
   }
 
   if (process.env.NEXT_RUNTIME === "edge") {

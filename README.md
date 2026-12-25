@@ -55,7 +55,7 @@ npm test
 npm run dev
 ```
 
-Optional worker (renewal reminders, inactivity scan, snapshot purge, periodic Gmail sync, daily exchange rates). Without it, run `npm run fx:refresh` to fetch exchange rates by hand:
+Optional worker (renewal reminders, inactivity scan, snapshot purge, periodic Gmail sync, daily exchange rates). Without it, the web app still fetches exchange rates by itself (shortly after it starts, then about once a day; turn off with `FX_AUTO_REFRESH="false"`), and `npm run fx:refresh` fetches them by hand:
 
 ```bash
 npm run worker

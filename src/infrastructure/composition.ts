@@ -1,6 +1,7 @@
 import { appConfig } from "@/shared/config";
 import { AlertJobs } from "@/application/alerts/alert.jobs";
 import { DisplayCurrencyService } from "@/application/fx/display-currency.service";
+import { FxAutoRefresh } from "@/application/fx/fx-auto-refresh";
 import { FxRateJob } from "@/application/fx/fx-rate.job";
 import { CredentialsLoginService } from "@/application/auth/credentials-login.service";
 import { RegisterService } from "@/application/auth/register.service";
@@ -53,6 +54,15 @@ export function createApp() {
     appConfig.fx.defaultDisplayCurrency,
   );
 
+  const aiKeyConfigured = extractor.configured;
+  const fxRateJob = new FxRateJob(
+    new FrankfurterRateProvider(appConfig.fx.apiBaseUrl),
+    exchangeRates,
+    new PrismaCurrencyUsageRepository(),
+    systemClock,
+    appConfig.fx.defaultDisplayCurrency,
+  );
+
   const pipeline = new SubscriptionPipelineService({
     users,
     subscriptions,
@@ -86,12 +96,14 @@ export function createApp() {
       baseCurrency: appConfig.fx.defaultDisplayCurrency,
       maxRateAgeDays: appConfig.fx.maxRateAgeDays,
     }),
-    fxRateJob: new FxRateJob(
-      new FrankfurterRateProvider(appConfig.fx.apiBaseUrl),
+    aiKeyConfigured,
+    fxRateJob,
+    fxAutoRefresh: new FxAutoRefresh(
+      fxRateJob,
       exchangeRates,
-      new PrismaCurrencyUsageRepository(),
       systemClock,
       appConfig.fx.defaultDisplayCurrency,
+      appConfig.fx.autoRefreshMinHours,
     ),
     reviewService: new ReviewService(subscriptions, reviews),
     gmailSync: new GmailSyncService(
@@ -105,6 +117,7 @@ export function createApp() {
       systemClock,
       appConfig.gmailLookbackMonths,
       appConfig.gmailMaxLookbackMessages,
+      aiKeyConfigured,
     ),
     alertJobs: new AlertJobs(
       users,

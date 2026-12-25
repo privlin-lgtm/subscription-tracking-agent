@@ -26,6 +26,10 @@ export class InMemoryExchangeRates implements ExchangeRateRepository {
   async listByBase(base: string): Promise<FxRate[]> {
     return [...this.rows.values()].filter((row) => row.base === base);
   }
+
+  async latestFetchedAt(): Promise<Date | null> {
+    return this.lastFetchedAt;
+  }
 }
 
 export class InMemoryCurrencyUsage implements CurrencyUsageRepository {
