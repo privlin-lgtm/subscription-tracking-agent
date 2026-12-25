@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { jsonError, requireUserId } from "@/infrastructure/http/api";
 import { app } from "@/infrastructure/composition";
-import { DomainError } from "@/domain/errors";
+import { DomainError, GmailRateLimitError } from "@/domain/errors";
 import { describeSyncFailure, describeSyncResult, syncFailureReason } from "@/application/gmail/sync-report";
 
 export async function POST() {
@@ -22,12 +22,11 @@ export async function POST() {
     return NextResponse.json({ ...result, message: describeSyncResult(result) });
   } catch (error) {
     const response = jsonError(error);
-    const reason = syncFailureReason(error);
-    if (reason === "unexpected" && error instanceof DomainError) {
+    if (error instanceof DomainError && !(error instanceof GmailRateLimitError)) {
       return response;
     }
     return NextResponse.json(
-      { error: describeSyncFailure(reason), code: reason },
+      { error: describeSyncFailure(syncFailureReason(error)) },
       { status: response.status, headers: response.headers },
     );
   }

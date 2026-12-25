@@ -6,8 +6,6 @@ import {
   GmailTokenUnreadableError,
 } from "@/domain/errors";
 
-export { AI_KEY_MISSING_MESSAGE };
-
 export type GmailSyncResult = {
   processed: number;
   skipped: number;
@@ -15,21 +13,19 @@ export type GmailSyncResult = {
   disconnected?: boolean;
 };
 
-const REASONS = ["ai_key_missing", "token_unreadable", "gmail_rate_limit", "sync_running", "unexpected"] as const;
-
-export type SyncFailureReason = (typeof REASONS)[number];
-
-const FAILURE_MESSAGES: Record<SyncFailureReason, string> = {
+const FAILURE_MESSAGES = {
   ai_key_missing: AI_KEY_MISSING_MESSAGE,
   token_unreadable: GMAIL_TOKEN_UNREADABLE_MESSAGE,
   gmail_rate_limit: "Gmail is limiting requests right now, so the sync stopped. Wait a few minutes and try again.",
   sync_running: "A sync is already running. Give it a minute, then try again.",
   unexpected:
     "Sync failed and nothing was changed. Try again; if it keeps failing, the window running the app shows the error.",
-};
+} satisfies Record<string, string>;
+
+export type SyncFailureReason = keyof typeof FAILURE_MESSAGES;
 
 export function isSyncFailureReason(value: unknown): value is SyncFailureReason {
-  return typeof value === "string" && (REASONS as readonly string[]).includes(value);
+  return typeof value === "string" && Object.hasOwn(FAILURE_MESSAGES, value);
 }
 
 export function syncFailureReason(error: unknown): SyncFailureReason {

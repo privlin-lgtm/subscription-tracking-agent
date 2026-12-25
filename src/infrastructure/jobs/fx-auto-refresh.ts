@@ -1,4 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
+import { describeFxRefresh } from "@/application/fx/fx-rate.job";
 import { app } from "@/infrastructure/composition";
 import { appConfig } from "@/shared/config";
 
@@ -9,13 +10,9 @@ const state = globalThis as typeof globalThis & { fxAutoRefreshTimer?: NodeJS.Ti
 
 async function check(): Promise<void> {
   try {
-    const outcome = await app.fxAutoRefresh.runIfDue();
-    if (outcome.status === "refreshed") {
-      const { stored, requested, base, missing } = outcome.result;
-      console.log(
-        `fx auto refresh: stored ${stored}/${requested.length} rates against ${base}` +
-          (missing.length > 0 ? ` (no rate for: ${missing.join(", ")})` : ""),
-      );
+    const result = await app.fxAutoRefresh.runIfDue();
+    if (result) {
+      console.log(`fx auto refresh: ${describeFxRefresh(result)}`);
     }
   } catch (error) {
     const cause = error instanceof Error && error.cause instanceof Error ? ` (${error.cause.message})` : "";

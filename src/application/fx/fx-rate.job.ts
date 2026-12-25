@@ -13,6 +13,13 @@ export type FxRefreshResult = {
   missing: string[];
 };
 
+export function describeFxRefresh(result: FxRefreshResult): string {
+  return (
+    `stored ${result.stored}/${result.requested.length} rates against ${result.base}` +
+    (result.missing.length > 0 ? ` (no rate for: ${result.missing.join(", ")})` : "")
+  );
+}
+
 /**
  * Daily job: fetch the latest rates for every currency in use and store them. Reports only
  * ever read the stored rows, so a provider outage never touches a request — yesterday's

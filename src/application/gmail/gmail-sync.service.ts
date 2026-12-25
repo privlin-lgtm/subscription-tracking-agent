@@ -22,8 +22,6 @@ import {
 } from "@/application/gmail/sync-report";
 import { SubscriptionPipelineService } from "@/application/subscriptions/subscription-pipeline.service";
 
-export type { GmailSyncResult };
-
 export type LastSync =
   | { ok: true; at: Date; result: GmailSyncResult }
   | { ok: false; at: Date; reason: SyncFailureReason };
@@ -88,7 +86,6 @@ export class GmailSyncService {
       throw new ValidationError("Gmail is not connected");
     }
     if (!this.aiKeyConfigured) {
-      await this.recordFailure(userId, "ai_key_missing");
       throw new AiKeyMissingError();
     }
 

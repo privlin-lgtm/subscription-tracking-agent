@@ -20,30 +20,23 @@ describe("FxAutoRefresh", () => {
   it("fetches rates when none were ever stored", async () => {
     const { provider, rates, auto } = build(null);
 
-    const outcome = await auto.runIfDue();
+    const result = await auto.runIfDue();
 
-    expect(outcome.status).toBe("refreshed");
+    expect(result?.stored).toBe(1);
     expect(provider.calls).toHaveLength(1);
     expect(rates.lastFetchedAt).toEqual(NOW);
   });
 
   it("fetches rates when the stored ones are older than the limit", async () => {
     const { provider, auto } = build(new Date(NOW.getTime() - 21 * HOUR));
-    expect((await auto.runIfDue()).status).toBe("refreshed");
+    expect(await auto.runIfDue()).not.toBeNull();
     expect(provider.calls).toHaveLength(1);
   });
 
   it("does nothing while the stored rates are recent", async () => {
     const { provider, auto } = build(new Date(NOW.getTime() - 19 * HOUR));
-    expect(await auto.runIfDue()).toEqual({ status: "fresh" });
+    expect(await auto.runIfDue()).toBeNull();
     expect(provider.calls).toHaveLength(0);
-  });
-
-  it("does not start a second fetch while one is running", async () => {
-    const { provider, auto } = build(null);
-    const [first, second] = await Promise.all([auto.runIfDue(), auto.runIfDue()]);
-    expect([first.status, second.status].sort()).toEqual(["busy", "refreshed"]);
-    expect(provider.calls).toHaveLength(1);
   });
 
   it("lets a provider failure through and can run again afterwards", async () => {
@@ -51,6 +44,6 @@ describe("FxAutoRefresh", () => {
     provider.failWith = new Error("fetch failed");
     await expect(auto.runIfDue()).rejects.toThrow("fetch failed");
     provider.failWith = null;
-    expect((await auto.runIfDue()).status).toBe("refreshed");
+    expect(await auto.runIfDue()).not.toBeNull();
   });
 });

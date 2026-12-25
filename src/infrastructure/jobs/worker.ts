@@ -14,6 +14,7 @@ Sentry.init({
 
 import cron from "node-cron";
 import { GmailAuthError } from "@/domain/errors";
+import { describeFxRefresh } from "@/application/fx/fx-rate.job";
 import { createApp } from "@/infrastructure/composition";
 import { runWithConcurrency } from "@/shared/concurrency";
 import { appConfig } from "@/shared/config";
@@ -63,23 +64,23 @@ async function run(): Promise<void> {
   // Frankfurter publishes daily reference rates, so more often than this gains nothing.
   const refreshFxRates = () =>
     runJob("fx rate refresh", async () => {
-      const result = await app.fxRateJob.run();
-      console.log(
-        `fx rate refresh: stored ${result.stored}/${result.requested.length} rates against ${result.base}` +
-          (result.missing.length > 0 ? ` (no rate for: ${result.missing.join(", ")})` : ""),
-      );
+      console.log(`fx rate refresh: ${describeFxRefresh(await app.fxRateJob.run())}`);
     });
   cron.schedule("30 5 * * *", refreshFxRates);
   void refreshFxRates();
 
-  if (!app.aiKeyConfigured) {
+  if (app.aiKeyConfigured) {
+    scheduleGmailSync(app);
+  } else {
     console.error("gmail sync is off: LLM_API_KEY is not set, so emails cannot be read");
   }
+
+  console.log("Subscription tracker worker started");
+}
+
+function scheduleGmailSync(app: ReturnType<typeof createApp>): void {
   cron.schedule("*/15 * * * *", () =>
     runJob("gmail sync", async () => {
-      if (!app.aiKeyConfigured) {
-        return;
-      }
       const userIds = await app.users.listConnectedUserIds();
       // Each user's sync is an independent OAuth-authenticated call sequence against Gmail --
       // there's no way to batch across users the way the DB-backed alert jobs were (see
@@ -100,8 +101,6 @@ async function run(): Promise<void> {
       });
     }),
   );
-
-  console.log("Subscription tracker worker started");
 }
 
 run().catch(async (error: unknown) => {

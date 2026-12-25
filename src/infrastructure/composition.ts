@@ -54,7 +54,7 @@ export function createApp() {
     appConfig.fx.defaultDisplayCurrency,
   );
 
-  const aiKeyConfigured = appConfig.llm.apiKey.trim().length > 0;
+  const aiKeyConfigured = extractor.configured;
   const fxRateJob = new FxRateJob(
     new FrankfurterRateProvider(appConfig.fx.apiBaseUrl),
     exchangeRates,

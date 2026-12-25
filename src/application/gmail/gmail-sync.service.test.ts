@@ -46,6 +46,7 @@ function createHarness(options?: {
   extractionFails?: string[];
   listHistoryError?: Error;
   auditRows?: AuditRecord[];
+  decryptError?: Error;
 }) {
   const processed = new Set(options?.alreadyProcessed ?? []);
   const fullGets: string[] = [];
@@ -96,7 +97,12 @@ function createHarness(options?: {
   };
   const encryptor: TokenEncryptor = {
     encrypt: (value) => `enc:${value}`,
-    decrypt: (value) => value.replace(/^enc:/, ""),
+    decrypt: (value) => {
+      if (options?.decryptError) {
+        throw options.decryptError;
+      }
+      return value.replace(/^enc:/, "");
+    },
   };
   const pipeline = {
     processMessage: vi.fn(async (_userId: string, message: GmailMessage) =>
@@ -251,9 +257,7 @@ describe("gmail sync service", () => {
     expect(harness.gmail.listHistory).not.toHaveBeenCalled();
     expect(harness.processedEmails.record).not.toHaveBeenCalled();
     expect(harness.users.updateHistoryId).not.toHaveBeenCalled();
-    expect(harness.audit.record).toHaveBeenCalledWith(
-      expect.objectContaining({ action: "gmail.sync_failed", details: { reason: "ai_key_missing" } }),
-    );
+    expect(harness.audit.record).not.toHaveBeenCalled();
   });
 
   it("counts the emails the AI could not read", async () => {
@@ -292,34 +296,9 @@ describe("gmail sync service", () => {
   });
 
   it("says so when the saved Gmail token cannot be decrypted", async () => {
-    const harness = createHarness();
-    harness.users.findById = vi.fn(async () => ({
-      id: USER_ID,
-      email: "paul@example.com",
-      gmailConnected: true,
-      gmailRefreshToken: "not-decryptable",
-      gmailHistoryId: "10",
-    }));
-    const failing = new GmailSyncService(
-      harness.users,
-      harness.processedEmails,
-      harness.gmail,
-      {
-        encrypt: (value) => value,
-        decrypt: () => {
-          throw new Error("Invalid encrypted token format");
-        },
-      },
-      harness.pipeline,
-      harness.notifications,
-      harness.audit,
-      { now: () => new Date("2026-09-02T00:00:00Z") },
-      12,
-      500,
-      true,
-    );
+    const harness = createHarness({ decryptError: new Error("Invalid encrypted token format") });
 
-    await expect(failing.syncUser(USER_ID)).rejects.toBeInstanceOf(GmailTokenUnreadableError);
+    await expect(harness.service.syncUser(USER_ID)).rejects.toBeInstanceOf(GmailTokenUnreadableError);
 
     expect(harness.gmail.listHistory).not.toHaveBeenCalled();
     expect(harness.audit.record).toHaveBeenCalledWith(

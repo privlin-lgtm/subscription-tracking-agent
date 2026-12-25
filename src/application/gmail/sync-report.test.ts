@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { AiKeyMissingError, GmailRateLimitError, GmailTokenUnreadableError, ValidationError } from "@/domain/errors";
 import {
   AI_KEY_MISSING_MESSAGE,
+  AiKeyMissingError,
+  GmailRateLimitError,
+  GmailTokenUnreadableError,
+  ValidationError,
+} from "@/domain/errors";
+import {
   describeSyncFailure,
+  isSyncFailureReason,
   describeSyncResult,
   syncFailureReason,
 } from "@/application/gmail/sync-report";
@@ -46,6 +52,12 @@ describe("sync report wording", () => {
     expect(describeSyncFailure("token_unreadable")).toMatch(/Disconnect Gmail and connect it again/);
     expect(describeSyncFailure("sync_running")).toMatch(/already running/);
     expect(describeSyncFailure("unexpected")).toMatch(/Sync failed/);
+  });
+
+  it("recognises only known reasons", () => {
+    expect(isSyncFailureReason("gmail_rate_limit")).toBe(true);
+    expect(isSyncFailureReason("toString")).toBe(false);
+    expect(isSyncFailureReason(7)).toBe(false);
   });
 
   it("uses the error's own message for an AI key error", () => {
