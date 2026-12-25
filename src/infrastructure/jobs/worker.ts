@@ -1,6 +1,7 @@
 // Prisma 7 no longer loads .env implicitly; this standalone process must do it itself.
 import "dotenv/config";
 import * as Sentry from "@sentry/nextjs";
+import { MINIMAL_DATA_COLLECTION } from "@/shared/sentry-data-collection";
 
 // This worker is a standalone Node process (not served by Next.js), so it never goes
 // through instrumentation.ts / sentry.server.config.ts -- it needs its own Sentry.init(),
@@ -10,7 +11,7 @@ Sentry.init({
   enabled: Boolean(process.env.NEXT_PUBLIC_SENTRY_DSN),
   environment: process.env.NODE_ENV,
   tracesSampleRate: process.env.NODE_ENV === "production" ? 0.1 : 1.0,
-  dataCollection: { genAI: { inputs: false, outputs: false } },
+  dataCollection: MINIMAL_DATA_COLLECTION,
 });
 
 import cron from "node-cron";

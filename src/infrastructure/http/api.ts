@@ -40,7 +40,9 @@ export function jsonError(error: unknown): NextResponse {
   // console.error(error) risks writing access/refresh tokens straight into server logs.
   console.error(error instanceof Error ? error.message : "unknown error");
   // Sentry captures the Error's own name/message/stack, not arbitrary properties like the
-  // Gaxios .config/.response mentioned above, so this doesn't reopen that leak. Only reaches
+  // Gaxios .config/.response mentioned above, and every Sentry.init passes
+  // MINIMAL_DATA_COLLECTION (no bodies, headers, cookies, query data or local variables),
+  // so this doesn't reopen that leak. Only reaches
   // here for genuinely unexpected errors -- DomainError/ZodError (expected, 4xx) both return above.
   Sentry.captureException(error);
   return NextResponse.json({ error: "Internal server error" }, { status: 500 });

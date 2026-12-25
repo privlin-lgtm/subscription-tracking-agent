@@ -5,18 +5,18 @@ What it is for is in `INTENT.md`; setup is in `README.md`; design docs and the s
 
 ## Commands and their healthy output
 
-Node 22. `npm run build` needs `DATABASE_URL` and `AUTH_SECRET` set; dummy values are fine.
+Node 22.13 or newer (`engines` in `package.json`). `npm run build` needs `DATABASE_URL` and `AUTH_SECRET` set; dummy values are fine.
 
 | Step | Command | Healthy output |
 |---|---|---|
 | Install | `npm ci` | `added 613 packages`, then `prisma generate` runs (postinstall), exit 0 |
 | Lint | `npm run lint` | prints `eslint .` and nothing else, exit 0 |
 | Typecheck | `npx tsc --noEmit` | prints nothing, exit 0 |
-| Test | `npm run test:coverage` | `Test Files  45 passed \| 2 skipped (47)`, `Tests  423 passed (423)`, about 97% lines, no threshold error |
+| Test | `npm run test:coverage` | `Test Files  46 passed \| 2 skipped (48)`, `Tests  424 passed (424)`, about 97% lines, no threshold error |
 | Build | `npm run build` | `✓ Compiled successfully`, then the route table, exit 0 |
 | Audit | `npm audit --audit-level=critical` | exit 0; `found 0 vulnerabilities` is the known state |
 
-The two skipped test files (`*.db.test.ts`) need Postgres. They run when `TEST_DATABASE_URL` points at a migrated scratch database (CI provides one), and then all 47 files and 434 tests pass. Counts grow as tests are added; a lower number needs an explanation.
+The two skipped test files (`*.db.test.ts`) need Postgres. They run when `TEST_DATABASE_URL` points at a migrated scratch database (CI provides one), and then all 48 files and 435 tests pass. Counts grow as tests are added; a lower number needs an explanation.
 
 CI (`.github/workflows/ci.yml`) runs all of these plus `npx prisma validate`, `npx prisma migrate deploy` and a check that the schema matches the migrations, on every pull request and every push to `master`.
 

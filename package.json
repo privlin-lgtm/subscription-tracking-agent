@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "license": "UNLICENSED",
   "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
   "description": "AI-powered subscription tracker that scans Gmail invoices and receipts to automatically discover, monitor, and analyze recurring subscriptions.",
   "scripts": {
     "dev": "next dev",
