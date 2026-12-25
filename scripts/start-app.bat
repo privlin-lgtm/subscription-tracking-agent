@@ -8,6 +8,36 @@ echo  Subscription Tracking Agent - Starting Up
 echo ============================================
 echo.
 
+rem Never put this project's Docker database next to a database that is already there:
+rem that either fails or puts an empty database in front of the one that holds the data.
+rem 1. An installed PostgreSQL Windows service is running: use it, start nothing.
+rem 2. This project's Docker database is already running: carry on with it.
+rem 3. Something else is listening on port 5432: use it, start nothing.
+rem 4. Otherwise start the Docker database.
+set "USE_DOCKER=1"
+set "OWN_CONTAINER=0"
+docker compose ps --status running --services 2>nul | findstr /x "db" >nul
+if not errorlevel 1 set "OWN_CONTAINER=1"
+
+sc query type= service state= active | findstr /i /c:"SERVICE_NAME: postgresql" >nul
+if errorlevel 1 goto checkport
+set "USE_DOCKER=0"
+if "%OWN_CONTAINER%"=="1" (
+    echo WARNING: PostgreSQL is installed on this PC and this project's Docker database is
+    echo also running, both on port 5432. The app may be reading the wrong one.
+    echo Run scripts\stop-app.bat to stop the Docker database, then start again.
+    echo.
+)
+goto startdb
+
+:checkport
+if "%OWN_CONTAINER%"=="1" goto startdb
+netstat -ano -p TCP | findstr /r /c:":5432 .*LISTENING" >nul
+if not errorlevel 1 set "USE_DOCKER=0"
+
+:startdb
+if "%USE_DOCKER%"=="0" goto existingdb
+
 echo [1/4] Starting Postgres via Docker...
 docker compose up -d
 if errorlevel 1 (
@@ -31,6 +61,11 @@ if !tries! GEQ 30 (
 )
 timeout /t 2 >nul
 goto waitloop
+
+:existingdb
+echo [1/4] A database is already running on port 5432. Using it; Docker is not started.
+echo [2/4] Skipped: nothing to wait for.
+
 :ready
 
 echo [3/4] Applying database migrations...
