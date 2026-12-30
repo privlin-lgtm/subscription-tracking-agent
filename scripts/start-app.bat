@@ -12,17 +12,25 @@ rem Starting this project's Docker database next to one already on port 5432 eit
 rem or puts an empty database in front of the one that holds the data.
 docker compose ps --status running --services 2>nul | findstr /x "db" >nul
 if errorlevel 1 goto checkport
-sc query type= service state= active | findstr /i /c:"SERVICE_NAME: postgresql" >nul
+rem The Docker database listens on 127.0.0.1 only, so a listener on every address is another database.
+netstat -an | findstr /l /c:"0.0.0.0:5432 " /c:"[::]:5432 " >nul
 if errorlevel 1 goto startdb
-echo WARNING: PostgreSQL is installed on this PC and this project's Docker database is
-echo also running. If both use port 5432, the app may be reading the wrong one.
+echo This project's Docker database and another database are both running on port 5432,
+echo so the app could open the wrong one.
 echo Run scripts\stop-app.bat to stop the Docker database, then start again.
-echo.
-goto startdb
+pause
+exit /b 1
 
 :checkport
 netstat -an | findstr /r /c:":5432 .*LISTENING" >nul
 if not errorlevel 1 goto existingdb
+sc query type= service state= inactive | findstr /i /c:"SERVICE_NAME: postgresql" >nul
+if errorlevel 1 goto startdb
+echo PostgreSQL is installed on this PC but is not running, so Docker was not started.
+echo Start the PostgreSQL service, then run this again.
+echo To use this project's Docker database instead, run "docker compose up -d" first.
+pause
+exit /b 1
 
 :startdb
 echo [1/4] Starting Postgres via Docker...

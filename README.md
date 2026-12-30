@@ -61,7 +61,7 @@ Optional worker (renewal reminders, inactivity scan, snapshot purge, periodic Gm
 npm run worker
 ```
 
-On Windows, `scripts\start-app.bat` does steps 3 and 4 (database, migrations, seed, exchange rates, dev server) and opens the app; `scripts\stop-app.bat` stops the database. If anything is already listening on port 5432, such as an installed PostgreSQL, the script uses that database and does not start Docker.
+On Windows, `scripts\start-app.bat` does steps 3 and 4 (database, migrations, seed, exchange rates, dev server) and opens the app; `scripts\stop-app.bat` stops the database. If anything is already listening on port 5432, such as an installed PostgreSQL, the script uses that database and does not start Docker. It stops with a message when an installed PostgreSQL is not running, or when it and the Docker database are both on port 5432.
 
 ### Error tracking (Sentry)
 
