@@ -8,12 +8,8 @@ echo  Subscription Tracking Agent - Starting Up
 echo ============================================
 echo.
 
-rem Never put this project's Docker database next to a database that is already there:
-rem that either fails or puts an empty database in front of the one that holds the data.
-rem 1. This project's Docker database is already running: carry on with it.
-rem 2. Something else is listening on port 5432: use it, start nothing.
-rem 3. Otherwise start the Docker database.
-set "USE_DOCKER=1"
+rem Starting this project's Docker database next to one already on port 5432 either fails
+rem or puts an empty database in front of the one that holds the data.
 docker compose ps --status running --services 2>nul | findstr /x "db" >nul
 if errorlevel 1 goto checkport
 sc query type= service state= active | findstr /i /c:"SERVICE_NAME: postgresql" >nul
@@ -25,12 +21,10 @@ echo.
 goto startdb
 
 :checkport
-netstat -ano -p TCP | findstr /r /c:":5432 .*LISTENING" >nul
-if not errorlevel 1 set "USE_DOCKER=0"
+netstat -an | findstr /r /c:":5432 .*LISTENING" >nul
+if not errorlevel 1 goto existingdb
 
 :startdb
-if "%USE_DOCKER%"=="0" goto existingdb
-
 echo [1/4] Starting Postgres via Docker...
 docker compose up -d
 if errorlevel 1 (
