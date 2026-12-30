@@ -8,6 +8,31 @@ echo  Subscription Tracking Agent - Starting Up
 echo ============================================
 echo.
 
+rem Starting this project's Docker database next to one already on port 5432 either fails
+rem or puts an empty database in front of the one that holds the data.
+docker compose ps --status running --services 2>nul | findstr /x "db" >nul
+if errorlevel 1 goto checkport
+rem The Docker database listens on 127.0.0.1 only, so a listener on every address is another database.
+netstat -an | findstr /l /c:"0.0.0.0:5432 " /c:"[::]:5432 " >nul
+if errorlevel 1 goto startdb
+echo This project's Docker database and another database are both running on port 5432,
+echo so the app could open the wrong one.
+echo Run scripts\stop-app.bat to stop the Docker database, then start again.
+pause
+exit /b 1
+
+:checkport
+netstat -an | findstr /r /c:":5432 .*LISTENING" >nul
+if not errorlevel 1 goto existingdb
+sc query type= service state= inactive | findstr /i /c:"SERVICE_NAME: postgresql" >nul
+if errorlevel 1 goto startdb
+echo PostgreSQL is installed on this PC but is not running, so Docker was not started.
+echo Start the PostgreSQL service, then run this again.
+echo To use this project's Docker database instead, run "docker compose up -d" first.
+pause
+exit /b 1
+
+:startdb
 echo [1/4] Starting Postgres via Docker...
 docker compose up -d
 if errorlevel 1 (
@@ -31,6 +56,11 @@ if !tries! GEQ 30 (
 )
 timeout /t 2 >nul
 goto waitloop
+
+:existingdb
+echo [1/4] A database is already running on port 5432. Using it; Docker is not started.
+echo [2/4] Skipped: nothing to wait for.
+
 :ready
 
 echo [3/4] Applying database migrations...

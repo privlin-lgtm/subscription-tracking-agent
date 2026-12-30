@@ -5,6 +5,8 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 const nextConfig: NextConfig = {
   serverExternalPackages: ["googleapis", "@prisma/client", "bcryptjs"],
   outputFileTracingRoot: path.join(__dirname),
+  agentRules: false,
+  experimental: { agentUpgrade: false },
 };
 
 export default withSentryConfig(nextConfig, {
