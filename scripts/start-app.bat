@@ -10,28 +10,21 @@ echo.
 
 rem Never put this project's Docker database next to a database that is already there:
 rem that either fails or puts an empty database in front of the one that holds the data.
-rem 1. An installed PostgreSQL Windows service is running: use it, start nothing.
-rem 2. This project's Docker database is already running: carry on with it.
-rem 3. Something else is listening on port 5432: use it, start nothing.
-rem 4. Otherwise start the Docker database.
+rem 1. This project's Docker database is already running: carry on with it.
+rem 2. Something else is listening on port 5432: use it, start nothing.
+rem 3. Otherwise start the Docker database.
 set "USE_DOCKER=1"
-set "OWN_CONTAINER=0"
 docker compose ps --status running --services 2>nul | findstr /x "db" >nul
-if not errorlevel 1 set "OWN_CONTAINER=1"
-
-sc query type= service state= active | findstr /i /c:"SERVICE_NAME: postgresql" >nul
 if errorlevel 1 goto checkport
-set "USE_DOCKER=0"
-if "%OWN_CONTAINER%"=="1" (
-    echo WARNING: PostgreSQL is installed on this PC and this project's Docker database is
-    echo also running, both on port 5432. The app may be reading the wrong one.
-    echo Run scripts\stop-app.bat to stop the Docker database, then start again.
-    echo.
-)
+sc query type= service state= active | findstr /i /c:"SERVICE_NAME: postgresql" >nul
+if errorlevel 1 goto startdb
+echo WARNING: PostgreSQL is installed on this PC and this project's Docker database is
+echo also running. If both use port 5432, the app may be reading the wrong one.
+echo Run scripts\stop-app.bat to stop the Docker database, then start again.
+echo.
 goto startdb
 
 :checkport
-if "%OWN_CONTAINER%"=="1" goto startdb
 netstat -ano -p TCP | findstr /r /c:":5432 .*LISTENING" >nul
 if not errorlevel 1 set "USE_DOCKER=0"
 
